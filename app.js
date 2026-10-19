@@ -21,7 +21,7 @@
         // Soft indicator thresholds — never block posting
         SOFT_POST_WARN: 500,
         SOFT_REPLY_WARN: 280,
-        REACTIONS: ['❤️', '😔', '💀', '💔'],
+        REACTIONS: ['😔', '💀', '🫂', '❤️‍🩹'],
         MOODS: ['anxious', 'sad', 'excited', 'lonely', "can't stop thinking", 'just bored'],
         CUSTOM_MOOD_PLACEHOLDER: '✏️ other...',
         MOOD_EMOJIS: {
@@ -1148,10 +1148,30 @@
             });
             if (res.ok) {
                 safeVibrate(50);
+                const created = await res.json().catch(() => null);
+                // Optimistically insert so UI works without socket (and still animates)
+                if (created && created.id && !AppState.posts.find(p => p.id === created.id)) {
+                    AppState.posts.unshift(created);
+                    renderPosts();
+                    // Highlight the brand-new card
+                    requestAnimationFrame(() => {
+                        const card = DOM.open.feed.querySelector(`.post-card[data-id="${created.id}"]`);
+                        if (card) {
+                            card.classList.add('post-just-shared');
+                            setTimeout(() => card.classList.remove('post-just-shared'), 1600);
+                        }
+                    });
+                } else {
+                    // Fallback: refresh feed if response shape unexpected
+                    loadPosts();
+                }
                 showToast('shared to the night ✨');
                 DOM.open.postInput.value = '';
                 updateCharCount(0);
                 setSelectedMood(null);
+                // Success flash on share button
+                DOM.open.postButton.classList.add('share-success');
+                setTimeout(() => DOM.open.postButton.classList.remove('share-success'), 700);
             } else if (res.status === 429) {
                 showPoeticToast('easy. that\'s enough for tonight.');
             } else if (res.status === 403) {
@@ -1375,15 +1395,115 @@
         const card = DOM.open.feed.querySelector(`.post-card[data-id="${postId}"]`);
         if (!card) return;
         const ws = card.querySelector('.whisper-section');
-        if (ws) { const post = AppState.posts.find(p => p.id === postId); if (post) ws.replaceWith(buildWhisperSection(post, getUserId())); }
+        const post = AppState.posts.find(p => p.id === postId);
+        if (!ws || !post) return;
+        const wasOpen = ws.classList.contains('open');
+        const shouldOpen = AppState.openWhisperPostId === postId;
+        const fresh = buildWhisperSection(post, getUserId(), shouldOpen);
+        ws.replaceWith(fresh);
+        if (shouldOpen) {
+            // Force reflow then open so max-height transition plays
+            const section = card.querySelector('.whisper-section');
+            if (section) {
+                section.classList.remove('open');
+                void section.offsetHeight;
+                requestAnimationFrame(() => section.classList.add('open'));
+            }
+        }
     }
 
-    function buildWhisperSection(post, userId) {
+    function syncWhisperButtons() {
+        DOM.open.feed.querySelectorAll('.post-card').forEach(card => {
+            const id = card.dataset.id;
+            const btn = card.querySelector('[data-action="whisper-toggle"]');
+            if (!btn) return;
+            const isOpen = AppState.openWhisperPostId === id;
+            btn.classList.toggle('active', isOpen);
+            btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+    }
+
+    function closeWhisperAnimated(postId) {
+        const card = DOM.open.feed.querySelector(`.post-card[data-id="${postId}"]`);
+        if (!card) return;
+        const section = card.querySelector('.whisper-section');
+        if (!section || !section.classList.contains('open')) return;
+
+        section.classList.add('closing');
+        section.classList.remove('open');
+
+        const finish = () => {
+            section.classList.remove('closing');
+            section.innerHTML = '';
+            section.removeEventListener('transitionend', onEnd);
+        };
+        const onEnd = (e) => {
+            if (e.target !== section) return;
+            if (e.propertyName !== 'max-height' && e.propertyName !== 'opacity') return;
+            finish();
+        };
+        section.addEventListener('transitionend', onEnd);
+        // Fallback if transitionend doesn't fire
+        setTimeout(finish, 450);
+    }
+
+    function openWhisperAnimated(postId) {
+        const card = DOM.open.feed.querySelector(`.post-card[data-id="${postId}"]`);
+        const post = AppState.posts.find(p => p.id === postId);
+        if (!card || !post) return;
+
+        let section = card.querySelector('.whisper-section');
+        if (!section) {
+            section = buildWhisperSection(post, getUserId(), false);
+            card.appendChild(section);
+        }
+
+        // Populate content while closed
+        const populated = buildWhisperSection(post, getUserId(), true);
+        section.innerHTML = populated.innerHTML;
+        section.classList.remove('open', 'closing');
+
+        // Stagger child items
+        section.querySelectorAll('.whisper-item, .whisper-empty, .whisper-input-area').forEach((el, i) => {
+            el.classList.add('whisper-enter');
+            el.style.animationDelay = `${60 + i * 45}ms`;
+        });
+
+        void section.offsetHeight; // reflow
+        requestAnimationFrame(() => {
+            section.classList.add('open');
+            // Focus textarea after open begins
+            setTimeout(() => {
+                const ta = section.querySelector('.whisper-textarea');
+                if (ta) ta.focus({ preventScroll: true });
+            }, 220);
+        });
+    }
+
+    function toggleWhisperAnimated(postId, opening) {
+        const prevId = AppState.openWhisperPostId;
+
+        // Close previously open thread (if different)
+        if (prevId && prevId !== postId) {
+            closeWhisperAnimated(prevId);
+        }
+
+        if (opening) {
+            AppState.openWhisperPostId = postId;
+            openWhisperAnimated(postId);
+        } else {
+            AppState.openWhisperPostId = null;
+            closeWhisperAnimated(postId);
+        }
+        syncWhisperButtons();
+    }
+
+    function buildWhisperSection(post, userId, forceOpen) {
         const section = document.createElement('div');
         section.className = 'whisper-section';
-        const isOpen = AppState.openWhisperPostId === post.id;
-        section.classList.toggle('open', isOpen);
-        if (!isOpen) return section;
+        const isOpen = forceOpen === true || (forceOpen !== false && AppState.openWhisperPostId === post.id);
+        if (isOpen) section.classList.add('open');
+        if (!isOpen && forceOpen !== true) return section;
 
         if (post.replies && post.replies.length > 0) {
             const list = document.createElement('div'); list.className = 'whisper-list';
@@ -1521,6 +1641,9 @@
         const heartbeat = getHeartbeatStyle(getTrustedTime().time);
         DOM.open.feed.innerHTML = '';
         const visible = AppState.posts.filter(p => !AppState.hiddenPosts.has(p.id) && !AppState.blockedUsers.has(p.userId));
+        if (DOM.open.postCount) {
+            DOM.open.postCount.textContent = `${visible.length} post${visible.length !== 1 ? 's' : ''}`;
+        }
         if (visible.length === 0) {
             DOM.open.emptyFeed.classList.add('active');
         } else {
@@ -1653,19 +1776,19 @@
         const menuBtn = event.target.closest('.post-menu-btn');
         if (!menuBtn) closePostMenu();
 
-        // Whisper toggle
+        // Whisper toggle — in-place open/close with motion (no full feed re-render)
         const whisperToggle = event.target.closest('[data-action="whisper-toggle"]');
         if (whisperToggle) {
             const card = whisperToggle.closest('.post-card'); if (!card) return;
             const postId = card.dataset.id;
             const opening = AppState.openWhisperPostId !== postId;
-            AppState.openWhisperPostId = opening ? postId : null;
             if (opening && AppState.newReplies.has(postId)) {
                 AppState.newReplies.delete(postId);
                 AppState.notifications = AppState.notifications.filter(n => n.postId !== postId);
                 updateBell();
             }
-            renderPosts(); return;
+            toggleWhisperAnimated(postId, opening);
+            return;
         }
     }
 
