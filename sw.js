@@ -4,12 +4,14 @@
  * API calls are always network-first and never cached.
  */
 
-const CACHE_NAME = '3am-channel-v9';
+const CACHE_NAME = '3am-channel-v10';
 const SHELL_ASSETS = [
     '/',
     '/index.html',
     '/app.js',
     '/styles.css',
+    '/styles-polish.css',
+    '/styles-ux.css',
     '/manifest.json',
     '/robots.txt',
     '/dev-config.js'

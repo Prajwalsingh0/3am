@@ -1,0 +1,141 @@
+/* ════════════════════════════════════════════════════════════════
+   styles-ux.css — UI/UX fixes. Loaded last, so it wins over
+   styles.css / styles-polish.css without touching their logic.
+   ════════════════════════════════════════════════════════════════ */
+
+/* 1 ─ `hidden` must always win. Several components set display:flex,
+       which silently overrides the attribute (e.g. the "new posts"
+       pill was showing permanently with nothing new). */
+[hidden] { display: none !important; }
+
+/* 2 ─ Header: one tidy row, title never wraps, no ghost gap from the
+       invisible live indicator. */
+.app-title.small { white-space: nowrap; }
+.header-left { min-width: 0; gap: 12px; }
+.header-right { gap: 10px; flex-shrink: 0; }
+.live-indicator:not(.active) { display: none; }
+.active-users { white-space: nowrap; padding: 3px 10px; border: 1px solid var(--border-color); border-radius: 9999px; background: transparent; }
+.notif-bell { min-width: 40px; min-height: 40px; }
+
+/* 3 ─ Composer: both toggles share one control style, options wrap
+       cleanly, "posting as" reads as a quiet caption. */
+.anonymous-toggle,
+.survivor-toggle,
+.agree-container label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+    min-height: 40px;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.survivor-toggle:hover, .agree-container label:hover { color: var(--text-primary); }
+.survivor-toggle input[type="checkbox"],
+#safe-space-agree {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border: 1.5px solid var(--text-muted);
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+    margin: 0;
+    transition: background 0.2s, border-color 0.2s;
+}
+.survivor-toggle input[type="checkbox"]:hover,
+#safe-space-agree:hover { border-color: var(--accent-secondary); }
+.survivor-toggle input[type="checkbox"]:checked,
+#safe-space-agree:checked { background: var(--accent-primary); border-color: var(--accent-primary); }
+.survivor-toggle input[type="checkbox"]:checked::after,
+#safe-space-agree:checked::after {
+    content: '✓';
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--bg-primary);
+    font-size: 13px; font-weight: bold; line-height: 1;
+}
+.survivor-toggle input[type="checkbox"]:focus-visible,
+#safe-space-agree:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+
+.post-options { flex-wrap: wrap; justify-content: flex-start; gap: 0.25rem 1.25rem; }
+.post-actions-right { margin-left: auto; }
+.posting-as-preview { margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted); }
+.posting-as-preview:empty { display: none; }
+
+/* 4 ─ Post card header: mood left, "author · time" right, with room
+       reserved for the heartbeat dot and ··· menu so nothing collides. */
+.post-header { align-items: center; padding-right: 4.25rem; min-height: 28px; }
+.post-meta { flex-direction: row; align-items: center; gap: 0; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.post-meta .kept-badge { margin: 0 0.6rem 0 0; order: 0; }
+.post-anonymous { order: 1; font-size: 0.78rem; }
+.post-time { order: 2; font-size: 0.75rem; color: var(--text-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.post-time::before { content: "·"; margin: 0 0.45rem; color: var(--text-subtle); }
+.heartbeat-dot { top: 1.15rem; right: 3.4rem; }
+.post-menu-btn { top: 0.7rem; right: 0.75rem; width: 32px; height: 32px; font-size: 1.1rem; }
+.post-card { padding-top: 1.25rem; }
+.post-content { font-size: 1.02rem; }
+
+/* 5 ─ Actions row: whisper button says what it does. */
+.post-actions { align-items: center; padding-top: 0.75rem; margin-top: 0.9rem; border-top: 1px solid var(--border-subtle); }
+.whisper-btn .count:empty { display: none; }
+.whisper-btn:has(.count:empty)::after { content: "whisper"; font-size: 0.8rem; }
+.whisper-btn { min-height: 36px; }
+
+/* 6 ─ Onboarding: disabled "enter" must look disabled. */
+.onboarding-enter:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: transparent;
+    border-color: var(--border-color);
+    color: var(--text-muted);
+    transform: none;
+}
+.onboarding-enter:disabled:hover { transform: none; background: transparent; border-color: var(--border-color); }
+.agree-container { margin-top: 1.1rem !important; }
+.agree-container label { font-size: 0.9rem !important; min-height: 44px; }
+
+/* 7 ─ Feed filter: reads as a filter, not a second composer. */
+.feed-header { align-items: baseline; }
+.mood-filter-pill { min-height: 32px; }
+.new-posts-pill { top: 76px; }
+
+/* 8 ─ Mobile: get posts above the fold. Mood chips become one
+       swipeable row instead of stacking 2–3 rows each. */
+@media (max-width: 600px) {
+    .mood-picker, .mood-filter-bar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        scroll-snap-type: x proximity;
+        -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 1.75rem), transparent 100%);
+                mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 1.75rem), transparent 100%);
+    }
+    .mood-picker::-webkit-scrollbar, .mood-filter-bar::-webkit-scrollbar { display: none; }
+    .mood-pill, .mood-filter-pill { flex: 0 0 auto; scroll-snap-align: start; white-space: nowrap; }
+    .mood-picker { margin-top: 0.5rem; padding-top: 0.6rem; }
+    .char-count:empty { display: none; }
+
+    .post-options { flex-direction: row; align-items: center; gap: 0 1rem; margin-top: 0.6rem; padding-top: 0.4rem; }
+    .post-actions-right { width: 100%; justify-content: space-between; margin: 0.25rem 0 0; }
+    .post-btn { flex: 1; justify-content: center; min-height: 44px; }
+    #post-input { min-height: 84px; }
+
+    .app-header { gap: 0.5rem; }
+    .active-users { font-size: 0.7rem; padding: 2px 8px; }
+    .post-card { padding: 1.1rem; }
+    .post-header { padding-right: 3.75rem; }
+    .dev-mode-badge { bottom: 0.5rem; left: 0.5rem; font-size: 0.62rem; padding: 0.2rem 0.5rem; opacity: 0.7; }
+}
+
+/* 9 ─ Touch: comfortable targets without bloating desktop. */
+@media (hover: none) and (pointer: coarse) {
+    .post-menu-btn { width: 40px; height: 40px; top: 0.5rem; right: 0.5rem; }
+    .whisper-btn { min-height: 40px; }
+    .mood-pill, .mood-filter-pill { min-height: 36px; }
+}

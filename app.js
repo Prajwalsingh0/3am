@@ -1682,7 +1682,7 @@
         const header = document.createElement('div'); header.className = 'post-header';
         const meta = document.createElement('div'); meta.className = 'post-meta';
         if (post.isKept) { const kb = document.createElement('span'); kb.className = 'kept-badge'; kb.textContent = '✨ Kept'; kb.title = 'This post survived the nightly cleanup'; meta.appendChild(kb); }
-        const timeEl = document.createElement('span'); timeEl.className = 'post-time'; timeEl.textContent = formatTime(postDate); timeEl.title = postDate.toLocaleString();
+        const timeEl = document.createElement('span'); timeEl.className = 'post-time'; timeEl.textContent = formatTimeShort(postDate); timeEl.title = postDate.toLocaleString();
         const author = document.createElement('span');
         author.className = 'post-anonymous';
         if (post.isAnonymous) {
