@@ -30,6 +30,7 @@ function formatPost(p) {
             createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt
         })),
         reportCount: (p.reports || []).length,
+        reactions: p.reactions || {},
         isKept: p.isKept || false
     };
 }
@@ -198,6 +199,31 @@ async function addReply(req, res, next) {
     }
 }
 
+// Toggle a reaction emoji on a post (one reaction per user — switches emoji)
+async function addReaction(req, res, next) {
+    try {
+        const { postId } = req.params;
+        const { emoji, userId } = req.body;
+
+        if (!postId || typeof postId !== 'string' || postId.length > 50) {
+            return res.status(400).json({ error: { message: 'Invalid post ID' } });
+        }
+
+        const post = await PostRepository.toggleReaction(postId, userId, emoji);
+        if (!post) {
+            return res.status(404).json({ error: { message: 'Post not found' } });
+        }
+
+        const formatted = formatPost(post);
+        const io = req.app.get('io');
+        if (io) io.emit('post_updated', formatted);
+
+        res.json(formatted);
+    } catch (error) {
+        next(error);
+    }
+}
+
 // Report a post
 async function addReport(req, res, next) {
     try {
@@ -257,6 +283,7 @@ module.exports = {
     createPost,
     addSeen,
     addReply,
+    addReaction,
     addReport,
     getGhostPost,
     validateUserSignature,

@@ -174,12 +174,12 @@ describe('API Integration Tests', () => {
                 .post(`/api/posts/${postId}/react`)
                 .set('x-spoof-mode', 'true')
                 .send({
-                    emoji: '🤍',
+                    emoji: '😔',
                     userId: 'user2'
                 });
 
             expect(res.status).toBe(200);
-            expect(res.body.reactions['🤍']).toContain('user2');
+            expect(res.body.reactions['😔']).toContain('user2');
         });
 
         it('should remove reaction if already exists', async () => {
@@ -187,16 +187,16 @@ describe('API Integration Tests', () => {
             await request(app)
                 .post(`/api/posts/${postId}/react`)
                 .set('x-spoof-mode', 'true')
-                .send({ emoji: '🤍', userId: 'user2' });
+                .send({ emoji: '😔', userId: 'user2' });
 
             // Remove it
             const res = await request(app)
                 .post(`/api/posts/${postId}/react`)
                 .set('x-spoof-mode', 'true')
-                .send({ emoji: '🤍', userId: 'user2' });
+                .send({ emoji: '😔', userId: 'user2' });
 
             expect(res.status).toBe(200);
-            expect(res.body.reactions['🤍']).not.toContain('user2');
+            expect(res.body.reactions['😔']).not.toContain('user2');
         });
 
         it('should switch reaction if user reacts with different emoji', async () => {
@@ -204,17 +204,17 @@ describe('API Integration Tests', () => {
             await request(app)
                 .post(`/api/posts/${postId}/react`)
                 .set('x-spoof-mode', 'true')
-                .send({ emoji: '🤍', userId: 'user2' });
+                .send({ emoji: '😔', userId: 'user2' });
 
             // Switch to different emoji
             const res = await request(app)
                 .post(`/api/posts/${postId}/react`)
                 .set('x-spoof-mode', 'true')
-                .send({ emoji: '🌙', userId: 'user2' });
+                .send({ emoji: '💀', userId: 'user2' });
 
             expect(res.status).toBe(200);
-            expect(res.body.reactions['🤍']).not.toContain('user2');
-            expect(res.body.reactions['🌙']).toContain('user2');
+            expect(res.body.reactions['😔']).not.toContain('user2');
+            expect(res.body.reactions['💀']).toContain('user2');
         });
 
         it('should reject invalid emoji', async () => {
@@ -234,7 +234,7 @@ describe('API Integration Tests', () => {
                 .post('/api/posts/nonexistent/react')
                 .set('x-spoof-mode', 'true')
                 .send({
-                    emoji: '🤍',
+                    emoji: '😔',
                     userId: 'user2'
                 });
 

@@ -12,6 +12,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="3AM Channel">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' fill='%230a0a0f' rx='40'/><circle cx='90' cy='90' r='72' fill='%230a0a0f'/><path d='M54 90 Q90 54 126 90 Q90 126 54 90' fill='%232d2d44'/><circle cx='63' cy='81' r='5.4' fill='%233d3d5c' opacity='0.7'/><circle cx='117' cy='99' r='3.6' fill='%233d3d5c' opacity='0.7'/></svg>">
     <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' fill='%230a0a0f' rx='40'/><circle cx='90' cy='90' r='72' fill='%230a0a0f'/><path d='M54 90 Q90 54 126 90 Q90 126 54 90' fill='%232d2d44'/><circle cx='63' cy='81' r='5.4' fill='%233d3d5c' opacity='0.7'/><circle cx='117' cy='99' r='3.6' fill='%233d3d5c' opacity='0.7'/></svg>">
 
     <!-- Open Graph -->
@@ -272,6 +273,10 @@
             <button id="notif-close" class="notif-close" aria-label="Close">×</button>
         </div>
         <div id="notif-list" class="notif-list"></div>
+        <p id="notif-empty" class="notif-empty" hidden>
+            no whispers yet.
+            <span class="notif-empty-sub">when someone whispers on your post, it will appear here.</span>
+        </p>
     </div>
     <div id="report-backdrop" class="report-backdrop" hidden></div>
     <div id="report-picker" class="report-picker" role="dialog" aria-label="Report post" hidden>
@@ -279,6 +284,7 @@
             <h2>report</h2>
             <button id="report-close" class="report-close" aria-label="Close">×</button>
         </div>
+        <p class="report-picker-label">why are you reporting this?</p>
         <div id="report-reasons" class="report-reasons"></div>
     </div>
 

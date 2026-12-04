@@ -56,7 +56,7 @@ test.describe('3AM Channel E2E Tests', () => {
         await expect(firstPost).toContainText('This is an E2E test post');
 
         // Add a reaction
-        const reactionBtn = firstPost.locator('.reaction-btn[data-emoji="🤍"]');
+        const reactionBtn = firstPost.locator('.reaction-btn[data-emoji="😔"]');
         await reactionBtn.click();
 
         // Verify reaction was added

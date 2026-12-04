@@ -2,6 +2,7 @@ const { body, validationResult } = require('express-validator');
 
 const VALID_MOODS = ['anxious', 'sad', 'excited', 'lonely', "can't stop thinking", 'just bored'];
 const VALID_REPORT_REASONS = ['offensive', 'spam', 'harassment', 'other'];
+const VALID_REACTIONS = ['😔', '💀', '🫂', '❤️‍🩹'];
 
 const validate = (req, res, next) => {
     const errors = validationResult(req);
@@ -62,6 +63,14 @@ const addReplyValidators = [
     validate
 ];
 
+const addReactionValidators = [
+    body('emoji')
+        .notEmpty().withMessage('Emoji is required')
+        .isIn(VALID_REACTIONS).withMessage(`Emoji must be one of: ${VALID_REACTIONS.join(' ')}`),
+    userIdRule,
+    validate
+];
+
 const addReportValidators = [
     body('reason')
         .notEmpty().withMessage('Reason is required')
@@ -73,7 +82,9 @@ module.exports = {
     createPostValidators,
     addSeenValidators,
     addReplyValidators,
+    addReactionValidators,
     addReportValidators,
     VALID_MOODS,
-    VALID_REPORT_REASONS
+    VALID_REPORT_REASONS,
+    VALID_REACTIONS
 };

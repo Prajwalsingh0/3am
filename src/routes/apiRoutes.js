@@ -9,6 +9,7 @@ const {
     createPost,
     addSeen,
     addReply,
+    addReaction,
     addReport,
     getGhostPost
 } = require('../controllers/postController');
@@ -18,7 +19,8 @@ const { validateTimeWindow } = require('../middleware/timeGate');
 const {
     createPostValidators,
     addSeenValidators,
-    addReplyValidators
+    addReplyValidators,
+    addReactionValidators
 } = require('../../middleware/validators');
 
 const router = express.Router();
@@ -70,6 +72,9 @@ router.post('/posts/:postId/seen', validateTimeWindow, authenticateUser, addSeen
 
 // Whisper reply (requires signature auth)
 router.post('/posts/:postId/reply', validateTimeWindow, authenticateUser, addReplyValidators, addReply);
+
+// Reaction toggle (requires signature auth)
+router.post('/posts/:postId/react', validateTimeWindow, authenticateUser, addReactionValidators, addReaction);
 
 // Report post (anonymous, IP-gated)
 router.post('/posts/:postId/report', validateTimeWindow, addReport);

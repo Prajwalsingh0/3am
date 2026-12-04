@@ -34,6 +34,8 @@ const PostSchema = new mongoose.Schema({
     seenCount: { type: Number, default: 0, index: true },
     optInSurvivor: { type: Boolean, default: true },
     replies: { type: [ReplySchema], default: [] },
+    // emoji -> [userId, ...] — one reaction per user per post
+    reactions: { type: mongoose.Schema.Types.Mixed, default: {} },
     reports: { type: [ReportSchema], default: [] },
     isKept: { type: Boolean, default: false, index: true },
     sessionDate: { type: String, required: [true, 'Session date is required'], index: true }

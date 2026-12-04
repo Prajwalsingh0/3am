@@ -188,6 +188,47 @@ class PostRepository {
         }
     }
 
+    static _normalizeReactions(post) {
+        if (!post.reactions || typeof post.reactions !== 'object') {
+            post.reactions = {};
+        }
+        Object.keys(post.reactions).forEach(k => {
+            if (!Array.isArray(post.reactions[k])) post.reactions[k] = [];
+        });
+    }
+
+    static _toggleReactionOnPost(post, userId, emoji) {
+        this._normalizeReactions(post);
+        const reactions = post.reactions;
+        const alreadyReacted = Array.isArray(reactions[emoji]) && reactions[emoji].includes(userId);
+        // Remove the user from every emoji bucket first (one reaction per post)
+        Object.keys(reactions).forEach(e => {
+            reactions[e] = reactions[e].filter(id => id !== userId);
+        });
+        if (!alreadyReacted) {
+            if (!Array.isArray(reactions[emoji])) reactions[emoji] = [];
+            reactions[emoji].push(userId);
+        }
+        return post;
+    }
+
+    static async toggleReaction(postId, userId, emoji) {
+        if (this.verifyConnection()) {
+            const post = await Post.findOne({ id: postId });
+            if (!post) return null;
+            this._toggleReactionOnPost(post, userId, emoji);
+            post.markModified('reactions');
+            await post.save();
+            return post;
+        } else {
+            const post = memoryPosts.find(p => p.id === postId);
+            if (!post) return null;
+            this._toggleReactionOnPost(post, userId, emoji);
+            saveMemoryDb(memoryPosts, memoryGhostPosts);
+            return post;
+        }
+    }
+
     static async addReport(postId, reportData) {
         if (this.verifyConnection()) {
             const post = await Post.findOne({ id: postId });

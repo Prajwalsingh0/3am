@@ -191,6 +191,9 @@
         // ── Typing ───────────────────────────────────────────────
         isTyping: false,
         typingStopTimer: null,
+
+        // ── Render bookkeeping ───────────────────────────────────
+        renderedPostIds: new Set(), // ids already painted — used to animate only new cards
     };
 
     // ========================================
@@ -317,12 +320,13 @@
         notifBell: document.getElementById('notif-bell'),
         notifBadge: document.getElementById('notif-badge'),
         notifDrawer: document.getElementById('notif-drawer'),
-        notifDrawerClose: document.getElementById('notif-drawer-close'),
+        notifDrawerClose: document.getElementById('notif-close'),
         notifBackdrop: document.getElementById('notif-backdrop'),
         notifList: document.getElementById('notif-list'),
         notifEmpty: document.getElementById('notif-empty'),
         reportPicker: document.getElementById('report-picker'),
         reportBackdrop: document.getElementById('report-backdrop'),
+        reportReasons: document.getElementById('report-reasons'),
         onboardingOverlay: document.getElementById('onboarding-overlay'),
     };
 
@@ -977,8 +981,27 @@
         AppState.activeMenuPostId = null;
     }
 
+    const REPORT_REASONS = [
+        { key: 'offensive', label: 'offensive or harmful' },
+        { key: 'spam', label: 'spam or self-promo' },
+        { key: 'harassment', label: 'harassment or bullying' },
+        { key: 'other', label: 'something else' },
+    ];
+
     function openReportPicker(postId) {
         AppState.reportPickerPostId = postId;
+        if (DOM.reportReasons && DOM.reportReasons.childElementCount === 0) {
+            const options = document.createElement('div');
+            options.className = 'report-picker-options';
+            REPORT_REASONS.forEach(r => {
+                const btn = document.createElement('button');
+                btn.className = 'report-reason-btn';
+                btn.dataset.reason = r.key;
+                btn.textContent = r.label;
+                options.appendChild(btn);
+            });
+            DOM.reportReasons.appendChild(options);
+        }
         DOM.reportPicker.hidden = false;
         DOM.reportBackdrop.hidden = false;
         requestAnimationFrame(() => {
@@ -1054,8 +1077,19 @@
             canvas.toBlob(async (blob) => {
                 const file = new File([blob], '3am-post.png', { type: 'image/png' });
                 let shared = false;
-                if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-                    try { await navigator.share({ files: [file] }); shared = true; } catch (e) { /* user cancelled or unsupported */ }
+                // Native share sheet only exists on touch devices — on desktop
+                // Chrome it can stall, so go straight to download there
+                const isTouchDevice = navigator.maxTouchPoints > 0 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+                if (isTouchDevice && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        // Native share sheet can stall (desktop Chrome, denied
+                        // permissions) — cap the wait, then fall back to download
+                        await Promise.race([
+                            navigator.share({ files: [file] }),
+                            new Promise((_, rej) => setTimeout(() => rej(new Error('share-timeout')), 6000))
+                        ]);
+                        shared = true;
+                    } catch (e) { /* user cancelled, timed out, or unsupported — download instead */ }
                 }
                 if (!shared) {
                     const url = URL.createObjectURL(blob);
@@ -1253,6 +1287,40 @@
             showToast(e.name === 'TimeoutError' ? 'request timed out' : 'connection error');
         } finally {
             AppState.replyingPostIds.delete(postId);
+        }
+    }
+
+    async function addReaction(postId, emoji) {
+        try {
+            const res = await fetch(`/api/posts/${encodeURIComponent(postId)}/react`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-spoof-mode': AppState.isSpoofMode,
+                    'x-user-token': getUserToken()
+                },
+                body: JSON.stringify({ emoji, userId: getUserId() }),
+                signal: AbortSignal.timeout(5000)
+            });
+            if (res.ok) {
+                safeVibrate(30);
+                // Reconcile with server state (covers races with socket updates)
+                const updatedPost = await res.json();
+                const idx = AppState.posts.findIndex(p => p.id === updatedPost.id);
+                if (idx > -1) {
+                    AppState.posts[idx] = { ...AppState.posts[idx], reactions: updatedPost.reactions };
+                    renderPosts();
+                }
+            } else if (res.status === 429) {
+                showPoeticToast('you already felt that.');
+            } else {
+                const data = await res.json().catch(() => ({}));
+                showToast(data.error?.message || 'could not react');
+                loadPosts(); // roll back optimistic update
+            }
+        } catch (e) {
+            showToast('connection error');
+            loadPosts();
         }
     }
 
@@ -1458,9 +1526,10 @@
             card.appendChild(section);
         }
 
-        // Populate content while closed
+        // Populate content while closed — move nodes (not innerHTML) so
+        // event listeners on the whisper controls survive the swap
         const populated = buildWhisperSection(post, getUserId(), true);
-        section.innerHTML = populated.innerHTML;
+        section.replaceChildren(...populated.childNodes);
         section.classList.remove('open', 'closing');
 
         // Stagger child items
@@ -1648,14 +1717,23 @@
             DOM.open.emptyFeed.classList.add('active');
         } else {
             DOM.open.emptyFeed.classList.remove('active');
+            const freshCards = [];
             visible.forEach(post => {
                 const element = createPostElement(post, new Date(post.timestamp), userId, heartbeat);
+                if (!AppState.renderedPostIds.has(post.id)) freshCards.push(element);
                 DOM.open.feed.appendChild(element);
                 if (post.userId !== userId) {
                     markPostAsSeen(post.id);
                 }
             });
+            // Entrance animation only for posts we haven't painted before —
+            // full re-renders (replies, filters) must not replay it
+            freshCards.slice(0, 6).forEach((el, i) => {
+                el.classList.add('card-enter');
+                el.style.animationDelay = `${i * 70}ms`;
+            });
         }
+        AppState.renderedPostIds = new Set(visible.map(p => p.id));
     }
 
     function createPostElement(post, postDate, userId, heartbeat) {
@@ -1723,6 +1801,26 @@
         seenContainer.appendChild(seenCountLabel);
         actions.appendChild(seenContainer);
 
+        // Reactions — one per user, tap again to remove, tap another to switch
+        const reactions = post.reactions || {};
+        CONFIG.REACTIONS.forEach(emoji => {
+            const btn = document.createElement('button');
+            btn.className = 'reaction-btn';
+            btn.dataset.emoji = emoji;
+            btn.setAttribute('aria-label', `React with ${emoji}`);
+            btn.title = emoji;
+            const es = document.createElement('span'); es.className = 'emoji'; es.setAttribute('aria-hidden', 'true'); es.textContent = emoji;
+            const cs = document.createElement('span'); cs.className = 'count';
+            const arr = reactions[emoji];
+            const count = Array.isArray(arr) ? arr.length : 0;
+            cs.textContent = count > 0 ? String(count) : '';
+            const mine = Array.isArray(arr) && arr.includes(userId);
+            if (mine) { btn.classList.add('reacted'); btn.setAttribute('aria-pressed', 'true'); }
+            else btn.setAttribute('aria-pressed', 'false');
+            btn.appendChild(es); btn.appendChild(cs);
+            actions.appendChild(btn);
+        });
+
         const whisperCount = post.replies ? post.replies.length : 0;
         const isWhisperOpen = AppState.openWhisperPostId === post.id;
         const hasNewReply = post.userId === userId && AppState.newReplies.has(post.id);
@@ -1775,6 +1873,32 @@
         // Close any open post menu on click outside
         const menuBtn = event.target.closest('.post-menu-btn');
         if (!menuBtn) closePostMenu();
+
+        // Reactions — optimistic toggle, then sync with server
+        const reactionBtn = event.target.closest('.reaction-btn');
+        if (reactionBtn) {
+            const card = reactionBtn.closest('.post-card'); if (!card) return;
+            const postId = card.dataset.id;
+            const emoji = reactionBtn.dataset.emoji;
+            const userId = getUserId();
+            const post = AppState.posts.find(p => p.id === postId);
+            if (post) {
+                if (!post.reactions || typeof post.reactions !== 'object') post.reactions = {};
+                const wasReacted = Array.isArray(post.reactions[emoji]) && post.reactions[emoji].includes(userId);
+                // One reaction per post: clear only THIS user's picks, then
+                // re-add to the tapped emoji unless they were already on it
+                Object.keys(post.reactions).forEach(e => {
+                    if (Array.isArray(post.reactions[e])) post.reactions[e] = post.reactions[e].filter(id => id !== userId);
+                });
+                if (!wasReacted) {
+                    if (!Array.isArray(post.reactions[emoji])) post.reactions[emoji] = [];
+                    post.reactions[emoji].push(userId);
+                }
+                renderPosts();
+            }
+            addReaction(postId, emoji);
+            return;
+        }
 
         // Whisper toggle — in-place open/close with motion (no full feed re-render)
         const whisperToggle = event.target.closest('[data-action="whisper-toggle"]');
@@ -1972,15 +2096,17 @@
         if (DOM.notifDrawerClose) DOM.notifDrawerClose.addEventListener('click', closeNotifDrawer);
         if (DOM.notifBackdrop) DOM.notifBackdrop.addEventListener('click', closeNotifDrawer);
 
-        // Report picker
+        // Report picker (delegated — reason buttons are rendered lazily)
         if (DOM.reportBackdrop) DOM.reportBackdrop.addEventListener('click', closeReportPicker);
-        document.getElementById('report-picker-cancel')?.addEventListener('click', closeReportPicker);
-        document.querySelectorAll('.report-reason-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                if (!AppState.reportPickerPostId) return;
+        const reportCloseBtn = document.getElementById('report-close');
+        if (reportCloseBtn) reportCloseBtn.addEventListener('click', closeReportPicker);
+        if (DOM.reportPicker) {
+            DOM.reportPicker.addEventListener('click', (e) => {
+                const btn = e.target.closest('.report-reason-btn');
+                if (!btn || !AppState.reportPickerPostId) return;
                 submitReport(AppState.reportPickerPostId, btn.dataset.reason);
             });
-        });
+        }
 
         // Keyboard
         document.addEventListener('keydown', (e) => {
