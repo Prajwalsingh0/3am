@@ -823,7 +823,7 @@
     function showNewPostsPill() {
         const n = AppState.queuedPosts.length;
         if (!DOM.open.newPostsPill || n === 0) return;
-        DOM.open.newPostsPillText.textContent = `↑ ${n} new post${n !== 1 ? 's' : ''}`;
+        DOM.open.newPostsPillText.textContent = `↑ ${n} new entr${n !== 1 ? 'ies' : 'y'}`;
         DOM.open.newPostsPill.hidden = false;
     }
     function hideNewPostsPill() {
@@ -1696,7 +1696,7 @@
                 ? `${minsLeft} minute${minsLeft !== 1 ? 's' : ''} remaining`
                 : 'closing…';
         }
-        DOM.open.postCount.textContent = `${AppState.posts.length} post${AppState.posts.length !== 1 ? 's' : ''}`;
+        DOM.open.postCount.textContent = `${AppState.posts.length} entr${AppState.posts.length !== 1 ? 'ies' : 'y'}`;
         checkExitRitual(now);
     }
 
@@ -1711,15 +1711,15 @@
         DOM.open.feed.innerHTML = '';
         const visible = AppState.posts.filter(p => !AppState.hiddenPosts.has(p.id) && !AppState.blockedUsers.has(p.userId));
         if (DOM.open.postCount) {
-            DOM.open.postCount.textContent = `${visible.length} post${visible.length !== 1 ? 's' : ''}`;
+            DOM.open.postCount.textContent = `${visible.length} entr${visible.length !== 1 ? 'ies' : 'y'}`;
         }
         if (visible.length === 0) {
             DOM.open.emptyFeed.classList.add('active');
         } else {
             DOM.open.emptyFeed.classList.remove('active');
             const freshCards = [];
-            visible.forEach(post => {
-                const element = createPostElement(post, new Date(post.timestamp), userId, heartbeat);
+            visible.forEach((post, i) => {
+                const element = createPostElement(post, new Date(post.timestamp), userId, heartbeat, i);
                 if (!AppState.renderedPostIds.has(post.id)) freshCards.push(element);
                 DOM.open.feed.appendChild(element);
                 if (post.userId !== userId) {
@@ -1736,7 +1736,7 @@
         AppState.renderedPostIds = new Set(visible.map(p => p.id));
     }
 
-    function createPostElement(post, postDate, userId, heartbeat) {
+    function createPostElement(post, postDate, userId, heartbeat, entryIndex = 0) {
         const article = document.createElement('article');
         article.className = 'post-card';
         article.dataset.id = post.id;
@@ -1756,8 +1756,13 @@
         menuBtn.addEventListener('click', (e) => { e.stopPropagation(); AppState.activeMenuPostId === post.id ? closePostMenu() : openPostMenu(post.id); });
         article.appendChild(menuBtn);
 
-        // Header
+        // Header — ledger-style: entry number, then meta
         const header = document.createElement('div'); header.className = 'post-header';
+        const entryNo = document.createElement('span');
+        entryNo.className = 'entry-no';
+        entryNo.textContent = `№ ${String(entryIndex + 1).padStart(3, '0')}`;
+        entryNo.setAttribute('aria-hidden', 'true');
+        header.appendChild(entryNo);
         const meta = document.createElement('div'); meta.className = 'post-meta';
         if (post.isKept) { const kb = document.createElement('span'); kb.className = 'kept-badge'; kb.textContent = '✨ Kept'; kb.title = 'This post survived the nightly cleanup'; meta.appendChild(kb); }
         const timeEl = document.createElement('span'); timeEl.className = 'post-time'; timeEl.textContent = formatTimeShort(postDate); timeEl.title = postDate.toLocaleString();
@@ -1802,6 +1807,7 @@
         actions.appendChild(seenContainer);
 
         // Reactions — one per user, tap again to remove, tap another to switch
+        const reactionRow = document.createElement('div'); reactionRow.className = 'reaction-row';
         const reactions = post.reactions || {};
         CONFIG.REACTIONS.forEach(emoji => {
             const btn = document.createElement('button');
@@ -1818,8 +1824,9 @@
             if (mine) { btn.classList.add('reacted'); btn.setAttribute('aria-pressed', 'true'); }
             else btn.setAttribute('aria-pressed', 'false');
             btn.appendChild(es); btn.appendChild(cs);
-            actions.appendChild(btn);
+            reactionRow.appendChild(btn);
         });
+        actions.appendChild(reactionRow);
 
         const whisperCount = post.replies ? post.replies.length : 0;
         const isWhisperOpen = AppState.openWhisperPostId === post.id;
@@ -1828,7 +1835,7 @@
         const whisperBtn = document.createElement('button');
         whisperBtn.className = 'whisper-btn' + (isWhisperOpen ? ' active' : ''); whisperBtn.dataset.action = 'whisper-toggle';
         whisperBtn.setAttribute('aria-label', `Whisper replies (${whisperCount})`); whisperBtn.setAttribute('aria-expanded', isWhisperOpen);
-        const wi = document.createElement('span'); wi.setAttribute('aria-hidden', 'true'); wi.textContent = '💬';
+        const wi = document.createElement('span'); wi.className = 'whisper-label'; wi.setAttribute('aria-hidden', 'true'); wi.textContent = 'whisper';
         const wc = document.createElement('span'); wc.className = 'count'; wc.textContent = whisperCount > 0 ? whisperCount : '';
         whisperBtn.appendChild(wi); whisperBtn.appendChild(wc);
         if (hasNewReply && !isWhisperOpen) { const nb = document.createElement('span'); nb.className = 'whisper-new-badge'; nb.setAttribute('aria-label', 'new reply'); nb.textContent = 'new 💬'; whisperBtn.appendChild(nb); }
@@ -2016,7 +2023,7 @@
                 if (AppState.activeMoodFilter && post.mood !== AppState.activeMoodFilter) return;
                 if (isAtScrollTop()) {
                     AppState.posts.unshift(post); renderPosts();
-                    if (DOM.open.postCount) DOM.open.postCount.textContent = `${AppState.posts.length} post${AppState.posts.length !== 1 ? 's' : ''}`;
+                    if (DOM.open.postCount) DOM.open.postCount.textContent = `${AppState.posts.length} entr${AppState.posts.length !== 1 ? 'ies' : 'y'}`;
                 } else { AppState.queuedPosts.unshift(post); showNewPostsPill(); }
             });
 

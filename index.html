@@ -151,10 +151,13 @@
         <div id="open-screen" class="screen" role="region" aria-label="Channel open">
             <header class="app-header">
                 <div class="header-left">
-                    <h1 class="app-title small">The 3AM Channel</h1>
+                    <div class="brand" aria-label="Nocturne — The 3AM Channel">
+                        <span class="brand-word">nocturne</span>
+                        <span class="brand-sub">3am</span>
+                    </div>
                     <div id="live-indicator" class="live-indicator" aria-live="polite" aria-label="Live connection status">
                         <span class="live-dot" aria-hidden="true"></span>
-                        <span class="live-text">Live</span>
+                        <span class="live-text">live</span>
                     </div>
                     <div id="active-users" class="active-users" aria-live="polite">
                         <span id="user-count-value">0</span> awake
@@ -162,12 +165,15 @@
                 </div>
                 <div class="header-right">
                     <button id="notif-bell" class="notif-bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
-                        <span class="notif-bell-icon" aria-hidden="true">🔔</span>
+                        <svg class="notif-bell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+                            <path d="M13.7 21a2 2 0 0 1-3.4 0"/>
+                        </svg>
                         <span id="notif-badge" class="notif-badge" aria-live="polite" hidden>0</span>
                     </button>
                     <div class="status-badge open">
                         <span class="status-dot" aria-hidden="true"></span>
-                        <span>Open</span>
+                        <span>open till 6</span>
                     </div>
                 </div>
             </header>
@@ -182,6 +188,10 @@
                     <span id="typing-text" class="typing-text">someone is awake and typing...</span>
                 </div>
                 <section class="create-post-section" aria-label="Share a thought">
+                    <div class="composer-head">
+                        <span class="composer-kicker">✦ write into the night</span>
+                        <span class="composer-hint">press <kbd>/</kbd> to focus</span>
+                    </div>
                     <div class="post-input-wrapper">
                         <textarea id="post-input" placeholder="say what you can only say at 3am..." rows="3" aria-label="Post content" aria-describedby="char-count"></textarea>
                         <div id="mood-picker" class="mood-picker" role="group" aria-label="Pick a mood (optional)"></div>
@@ -209,8 +219,8 @@
                 </section>
                 <section class="feed-section" aria-label="Tonight's posts">
                     <div class="feed-header">
-                        <h2>Tonight</h2>
-                        <span id="post-count" class="post-count" aria-live="polite">0 posts</span>
+                        <h2>the night's entries</h2>
+                        <span id="post-count" class="post-count" aria-live="polite">0 entries</span>
                     </div>
                     <div id="mood-filter-bar" class="mood-filter-bar" role="group" aria-label="Filter posts by mood"></div>
                     <div id="new-posts-pill" class="new-posts-pill" aria-live="polite" role="status" hidden>
@@ -228,8 +238,8 @@
                                 <circle cx="30" cy="30" r="8" fill="#3d3d5c" opacity="0.5" />
                             </svg>
                         </div>
-                        <p>Be the first to share tonight.</p>
-                        <p class="empty-sub">Sometimes the hardest part is starting.</p>
+                        <p>The page is blank — for now.</p>
+                        <p class="empty-sub">someone has to speak first. it might as well be you.</p>
                     </div>
                     <button id="desktop-refresh-btn" class="desktop-refresh-btn" aria-label="Refresh feed">↻ refresh</button>
                 </section>
@@ -252,7 +262,7 @@
             <p class="ghost-eyebrow">someone said this once. they're gone now.</p>
             <blockquote id="ghost-text" class="ghost-text"></blockquote>
             <p id="ghost-mood" class="ghost-mood" style="display:none"></p>
-            <p class="ghost-dismiss">tap anywhere to continue</p>
+            <p class="ghost-dismiss">tap anywhere to return to the night</p>
         </div>
     </div>
 
