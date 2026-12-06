@@ -189,6 +189,9 @@
         isPosting: false,
         isLoading: false,
         openWhisperPostId: null,
+        // postId|emoji -> timestamp of last reaction animation, so the
+        // server-reconcile re-render doesn't cut the gesture short
+        reactionAnimStamp: {},
         replyingPostIds: new Set(),
         selectedMood: null,
         exitWarn1Shown: false,
@@ -1737,10 +1740,24 @@
         if (AppState.isLoading) return;
         const userId = getUserId();
         const heartbeat = getHeartbeatStyle(getTrustedTime().time);
+        // Snapshot reaction signatures before wiping the feed so we can tell
+        // which marks/counts actually changed and animate only those.
+        const prevReactionSigs = {};
+        DOM.open.feed.querySelectorAll('.post-card').forEach(card => {
+            card.querySelectorAll('.reaction-btn').forEach(btn => {
+                prevReactionSigs[`${card.dataset.id}|${btn.dataset.emoji}`] = `${btn.dataset.count || '0'}:${btn.dataset.mine || '0'}`;
+            });
+        });
         DOM.open.feed.innerHTML = '';
         const visible = AppState.posts.filter(p => !AppState.hiddenPosts.has(p.id) && !AppState.blockedUsers.has(p.userId));
         if (DOM.open.postCount) {
-            DOM.open.postCount.textContent = `${visible.length} entr${visible.length !== 1 ? 'ies' : 'y'}`;
+            const countText = `${visible.length} entr${visible.length !== 1 ? 'ies' : 'y'}`;
+            if (DOM.open.postCount.textContent !== countText) {
+                DOM.open.postCount.textContent = countText;
+                DOM.open.postCount.classList.remove('tick');
+                void DOM.open.postCount.offsetWidth;
+                DOM.open.postCount.classList.add('tick');
+            }
         }
         if (visible.length === 0) {
             DOM.open.emptyFeed.classList.add('active');
@@ -1760,6 +1777,26 @@
             freshCards.slice(0, 6).forEach((el, i) => {
                 el.classList.add('card-enter');
                 el.style.animationDelay = `${i * 70}ms`;
+            });
+            // Flag buttons whose reaction state changed since the last paint —
+            // drives the ink-draw / pen-tick / count-pop animations exactly once.
+            // The server reconcile re-render lands ~100ms later and would wipe
+            // the animation mid-flight, so recently-marked keys stay flagged
+            // for a short window to let the gesture finish on the final node.
+            const now = Date.now();
+            DOM.open.feed.querySelectorAll('.post-card').forEach(card => {
+                card.querySelectorAll('.reaction-btn').forEach(btn => {
+                    const key = `${card.dataset.id}|${btn.dataset.emoji}`;
+                    const prev = prevReactionSigs[key];
+                    const curr = `${btn.dataset.count || '0'}:${btn.dataset.mine || '0'}`;
+                    const recentlyMarked = AppState.reactionAnimStamp[key] && now - AppState.reactionAnimStamp[key] < 900;
+                    if ((prev !== undefined && prev !== curr) || recentlyMarked) {
+                        btn.classList.add('just-marked');
+                        AppState.reactionAnimStamp[key] = now;
+                        const countEl = btn.querySelector('.count');
+                        if (countEl) countEl.classList.add('count-tick');
+                    }
+                });
             });
         }
         AppState.renderedPostIds = new Set(visible.map(p => p.id));
@@ -1852,6 +1889,8 @@
             const count = Array.isArray(arr) ? arr.length : 0;
             cs.textContent = count > 0 ? String(count) : '';
             const mine = Array.isArray(arr) && arr.includes(userId);
+            btn.dataset.count = String(count);
+            btn.dataset.mine = mine ? '1' : '0';
             if (mine) { btn.classList.add('reacted'); btn.setAttribute('aria-pressed', 'true'); }
             else btn.setAttribute('aria-pressed', 'false');
             btn.appendChild(es); btn.appendChild(cs);

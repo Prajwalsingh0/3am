@@ -496,67 +496,125 @@ html { scrollbar-color: rgba(236,232,221,0.14) transparent; scrollbar-width: thi
 .reaction-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.32rem;
-    min-height: 32px;
-    min-width: 0;
-    padding: 0.2rem 0.45rem 0.2rem 0.3rem;
+    gap: 0.42rem;
+    min-height: 36px;
+    min-width: 3.4rem;
+    padding: 0.3rem 0.65rem 0.3rem 0.45rem;
     background: transparent;
     border: none;
-    border-radius: 6px;
+    border-radius: 8px;
     color: var(--paper-faint);
     font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 0.66rem;
+    font-size: 0.64rem;
     cursor: pointer;
-    transition: color 0.2s ease, background 0.2s ease, transform 0.2s var(--ease-out);
+    transition: color 0.2s ease, background 0.2s ease,
+                transform 0.18s var(--ease-out), filter 0.3s ease;
 }
 .react-icon {
     display: inline-flex;
-    width: 15px;
-    height: 15px;
+    width: 26px;
+    height: 26px;
     flex-shrink: 0;
+    transition: transform 0.2s var(--ease-out), filter 0.35s ease;
 }
 .react-icon svg { width: 100%; height: 100%; display: block; }
 .reaction-btn .count {
-    font-size: 0.6rem;
+    display: inline-block;
+    font-size: 0.62rem;
     min-width: 0;
     color: var(--paper-faint);
     letter-spacing: 0.04em;
     transform: translateY(0.5px);
+    transition: color 0.25s ease, transform 0.3s var(--ease-out);
 }
-.reaction-btn:hover { color: var(--paper-dim); background: rgba(236,232,221,0.04); transform: translateY(-1px); }
-.reaction-btn:active { transform: scale(0.92); }
+.reaction-btn:hover {
+    color: var(--paper-dim);
+    background: rgba(236,232,221,0.045);
+    transform: translateY(-2px) scale(1.05);
+}
+.reaction-btn:hover .react-icon { transform: scale(1.1); }
+.reaction-btn:active { transform: scale(0.88); }
+.reaction-btn:active .react-icon { transform: scale(0.85); }
 .reaction-btn:focus-visible { outline: 1.5px solid var(--moon); outline-offset: 2px; }
 .reaction-btn.reacted {
     color: var(--moon);
 }
 .reaction-btn.reacted .count { color: var(--moon); }
+/* moonlit glow on the ink once the mark is made */
+.reaction-btn.reacted .react-icon {
+    filter: drop-shadow(0 0 4px rgba(170,179,234,0.55)) drop-shadow(0 0 12px rgba(170,179,234,0.18));
+}
 /* the pen-stroke: a short tick drawn beneath the mark */
 .reaction-btn.reacted::after {
     content: '';
     position: absolute;
     left: 50%;
-    bottom: 1px;
-    width: 9px;
+    bottom: 0;
+    width: 10px;
     height: 1.5px;
     border-radius: 1px;
     background: var(--moon);
     opacity: 0.8;
-    transform: translateX(-50%) scaleX(0);
+    transform: translateX(-50%) scaleX(1);
     transform-origin: center;
-    animation: penTick 0.4s var(--ease-out) 0.15s forwards;
 }
+.reaction-btn.just-marked.reacted::after { animation: penTick 0.45s var(--ease-out) 0.2s both; }
 .reaction-btn { position: relative; }
 @keyframes penTick {
-    to { transform: translateX(-50%) scaleX(1); }
+    from { transform: translateX(-50%) scaleX(0); }
+    to   { transform: translateX(-50%) scaleX(1); }
 }
-/* stroke-draw: the mark inks itself in when first reacted */
-.reaction-btn.reacted .react-icon path,
-.reaction-btn.reacted .react-icon circle {
-    animation: markDraw 0.55s var(--ease-out) backwards;
+/* ink-draw: fires only on .just-marked so re-renders never replay it */
+.reaction-btn.just-marked .react-icon path,
+.reaction-btn.just-marked .react-icon circle {
+    animation: markDraw 0.6s var(--ease-out) backwards;
 }
 @keyframes markDraw {
-    from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0.4; }
+    from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0.3; }
     to   { stroke-dasharray: 1; stroke-dashoffset: 0; opacity: 1; }
+}
+/* each mark lands with its own small gesture */
+.reaction-btn.just-marked { animation: markPress 0.5s var(--ease-out) both; }
+.reaction-btn.just-marked[data-emoji="😔"]  { animation-name: markHeavy;  animation-duration: 0.65s; }
+.reaction-btn.just-marked[data-emoji="💀"]  { animation-name: markQuiet;  animation-duration: 0.7s; }
+.reaction-btn.just-marked[data-emoji="❤️‍🩹"] { animation-name: markMend;   animation-duration: 0.55s; }
+.reaction-btn.just-marked[data-emoji="🌙"]  { animation-name: markAwake;  animation-duration: 0.6s; }
+/* lifting a mark back off the page */
+.reaction-btn.just-marked:not(.reacted) { animation-name: markLift; animation-duration: 0.4s; }
+@keyframes markPress {
+    0%   { transform: scale(0.85); }
+    55%  { transform: scale(1.07); }
+    100% { transform: scale(1); }
+}
+@keyframes markHeavy {
+    0%   { transform: translateY(-1px) rotate(-1.5deg) scale(0.9); }
+    60%  { transform: translateY(2px) rotate(0.5deg) scale(1.02); }
+    100% { transform: translateY(0) rotate(0) scale(1); }
+}
+@keyframes markQuiet {
+    0%   { opacity: 0.3; transform: scale(0.94); }
+    100% { opacity: 1; transform: scale(1); }
+}
+@keyframes markMend {
+    0%   { transform: rotate(-3deg) translateY(1px) scale(0.92); }
+    60%  { transform: rotate(0.8deg) translateY(-1px) scale(1.03); }
+    100% { transform: rotate(0) translateY(0) scale(1); }
+}
+@keyframes markAwake {
+    0%   { transform: scale(0.88); }
+    50%  { transform: scale(1.06); }
+    100% { transform: scale(1); }
+}
+@keyframes markLift {
+    0%   { opacity: 0.4; transform: scale(0.9); }
+    100% { opacity: 1; transform: scale(1); }
+}
+/* count pops when the tally changes */
+.reaction-btn .count.count-tick { animation: countTick 0.45s var(--ease-out) both; }
+@keyframes countTick {
+    0%   { transform: translateY(0.5px) scale(1); color: var(--paper-faint); }
+    45%  { transform: translateY(-2px) scale(1.45); color: var(--moon); }
+    100% { transform: translateY(0.5px) scale(1); }
 }
 
 .whisper-btn {
@@ -1080,7 +1138,135 @@ html { scrollbar-color: rgba(236,232,221,0.14) transparent; scrollbar-width: thi
 .empty-sub { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--paper-faint); font-style: normal !important; }
 .feed-loading span { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--paper-faint); }
 
-/* ─── 17 · Mobile — same manuscript, tighter margins ──────────── */
+/* ─── 17 · Motion polish — one system, three tempos ─────────────
+   micro ~120–220ms · interface ~200–400ms · atmospheric ~400–800ms */
+
+/* Composer — an underline that draws itself when you begin to write */
+.post-input-wrapper::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(170,179,234,0.75), transparent);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.5s var(--ease-out);
+    pointer-events: none;
+}
+.post-input-wrapper:focus-within::after { transform: scaleX(1); }
+
+/* Share button — press gives, success breathes */
+.post-btn:not(:disabled):active { transform: translateY(1px) scale(0.96); }
+.post-btn.share-success { animation: shareSettle 0.6s var(--ease-out) both; }
+@keyframes shareSettle {
+    0%   { transform: scale(0.96); }
+    45%  { transform: scale(1.04); }
+    100% { transform: scale(1); }
+}
+
+/* Feed — new entries already cascade; make the count badge notice changes */
+.post-count { transition: color 0.3s ease; }
+.post-count.tick { animation: countTick 0.45s var(--ease-out) both; }
+
+/* New-posts pill drops in like a bookmark */
+.new-posts-pill { animation: pillDrop 0.45s var(--ease-out) both; }
+@keyframes pillDrop {
+    from { opacity: 0; transform: translateY(-8px) scale(0.94); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Whisper replies arrive like marginalia being added */
+.whisper-item { animation: whisperReplyIn 0.45s var(--ease-out) both; }
+.whisper-item:nth-child(2) { animation-delay: 0.05s; }
+.whisper-item:nth-child(3) { animation-delay: 0.1s; }
+.whisper-item:nth-child(4) { animation-delay: 0.15s; }
+.whisper-item:nth-child(n+5) { animation-delay: 0.2s; }
+@keyframes whisperReplyIn {
+    from { opacity: 0; transform: translateY(7px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.whisper-send-btn:active:not(:disabled) { transform: scale(0.88); }
+.whisper-mood-pill:active { transform: scale(0.9); }
+
+/* Menu items arrive in a quiet cascade */
+.post-menu-item { animation: menuItemIn 0.25s var(--ease-out) both; }
+.post-menu-item:nth-child(2) { animation-delay: 0.04s; }
+.post-menu-item:nth-child(3) { animation-delay: 0.08s; }
+@keyframes menuItemIn {
+    from { opacity: 0; transform: translateX(6px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Notification badge pops when the night gets louder */
+.notif-badge { animation: badgePop 0.4s var(--ease-out); transform-origin: center; }
+@keyframes badgePop {
+    0%   { transform: scale(0.4); }
+    60%  { transform: scale(1.18); }
+    100% { transform: scale(1); }
+}
+.notif-item { animation: notifIn 0.4s var(--ease-out) both; }
+.notif-item:nth-child(2) { animation-delay: 0.05s; }
+.notif-item:nth-child(3) { animation-delay: 0.1s; }
+.notif-item:nth-child(n+4) { animation-delay: 0.15s; }
+@keyframes notifIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.notif-empty { animation: whisperReplyIn 0.5s var(--ease-out) both; }
+
+/* Report reasons cascade in when the picker opens */
+.report-reason-btn { animation: menuItemIn 0.28s var(--ease-out) both; }
+.report-reason-btn:nth-child(2) { animation-delay: 0.05s; }
+.report-reason-btn:nth-child(3) { animation-delay: 0.1s; }
+.report-reason-btn:nth-child(4) { animation-delay: 0.15s; }
+.report-reason-btn:active { transform: scale(0.96); }
+
+/* Onboarding — slides rise, then their parts settle in sequence */
+.onboarding-slide.fade-in { animation: slideReveal 0.6s var(--ease-out) both; }
+@keyframes slideReveal {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.onboarding-slide.fade-in .onboarding-icon  { animation: riseSoft 0.7s 0.08s var(--ease-out) both; }
+.onboarding-slide.fade-in .onboarding-title { animation: riseSoft 0.7s 0.16s var(--ease-out) both; }
+.onboarding-slide.fade-in .onboarding-body  { animation: riseSoft 0.7s 0.26s var(--ease-out) both; }
+@keyframes riseSoft {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.onboarding-dot { transition: all 0.45s var(--ease-out); }
+
+/* Ghost post — the confession surfaces slowly, line by line */
+.ghost-overlay.active .ghost-eyebrow  { animation: ghostRise 1s 0.25s var(--ease-out) both; }
+.ghost-overlay.active .ghost-text     { animation: ghostRise 1.1s 0.4s var(--ease-out) both; }
+.ghost-overlay.active .ghost-mood     { animation: ghostRise 0.9s 0.85s var(--ease-out) both; }
+.ghost-overlay.active .ghost-dismiss  { animation: ghostRise 0.9s 1.05s var(--ease-out) both; }
+@keyframes ghostRise {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Night wrap — the morning summary assembles quietly */
+.night-wrap-overlay.active .night-wrap-title  { animation: wrapRise 0.8s 0.2s var(--ease-out) both; }
+.night-wrap-overlay.active .night-wrap-body   { animation: wrapRise 0.8s 0.38s var(--ease-out) both; }
+.night-wrap-overlay.active .night-wrap-stats  { animation: wrapRise 0.8s 0.55s var(--ease-out) both; }
+.night-wrap-overlay.active .night-wrap-close  { animation: wrapRise 0.8s 0.7s var(--ease-out) both; }
+@keyframes wrapRise {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Empty feed — the lone moon drifts */
+.empty-feed.active .empty-icon { animation: moonDriftSoft 6s ease-in-out infinite; }
+@keyframes moonDriftSoft {
+    0%, 100% { transform: translateY(0); opacity: 0.55; }
+    50%      { transform: translateY(-5px); opacity: 0.8; }
+}
+
+/* Mood pills get a small lift on press */
+.mood-pill:active, .mood-filter-pill:active { transform: scale(0.95); }
+
+/* ─── 18 · Mobile — same manuscript, tighter margins ──────────── */
 @media (max-width: 600px) {
     .main-content { padding: 0 1rem 100px; }
     .app-title { font-size: 2.1rem; }
@@ -1094,6 +1280,8 @@ html { scrollbar-color: rgba(236,232,221,0.14) transparent; scrollbar-width: thi
     .post-content { font-size: 1.12rem; }
     .post-actions { gap: 0.9rem; }
     .whisper-btn { margin-left: 0; }
+    .reaction-btn { min-width: 3rem; min-height: 34px; }
+    .react-icon { width: 23px; height: 23px; }
     .app-header { padding: 0.8rem 1rem; }
     .active-users { display: none; }
     .ghost-text { font-size: 1.45rem; }
@@ -1112,15 +1300,31 @@ html { scrollbar-color: rgba(236,232,221,0.14) transparent; scrollbar-width: thi
     #post-input { min-height: 76px; }
 }
 
-/* ─── 18 · Motion respect ─────────────────────────────────────── */
+/* ─── 19 · Motion respect ─────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
     body::before { animation: none; }
-    .post-card, .post-card.card-enter, .reaction-btn.reacted { animation: none !important; }
-    .reaction-btn.reacted::after { animation: none !important; transform: translateX(-50%) scaleX(1); }
-    .reaction-btn.reacted .react-icon path,
-    .reaction-btn.reacted .react-icon circle { animation: none !important; }
-    .reaction-btn, .whisper-btn, .post-btn, .mood-pill, .mood-filter-pill,
-    .post-menu-btn, .whisper-mood-pill, .whisper-send-btn, .onboarding-dot {
-        transition: none;
+    .post-card, .post-card.card-enter,
+    .reaction-btn.just-marked, .reaction-btn.just-marked .react-icon path,
+    .reaction-btn.just-marked .react-icon circle,
+    .reaction-btn.just-marked.reacted::after { animation: none !important; }
+    .reaction-btn.reacted::after { transform: translateX(-50%) scaleX(1); }
+    .reaction-btn, .react-icon, .reaction-btn .count,
+    .whisper-btn, .post-btn, .mood-pill, .mood-filter-pill,
+    .post-menu-btn, .whisper-mood-pill, .whisper-send-btn, .onboarding-dot,
+    .post-input-wrapper::after { transition: none; }
+    .whisper-item, .notif-item, .notif-empty, .report-reason-btn,
+    .post-menu-item, .onboarding-slide.fade-in,
+    .onboarding-slide.fade-in .onboarding-icon,
+    .onboarding-slide.fade-in .onboarding-title,
+    .onboarding-slide.fade-in .onboarding-body,
+    .ghost-overlay.active .ghost-eyebrow, .ghost-overlay.active .ghost-text,
+    .ghost-overlay.active .ghost-mood, .ghost-overlay.active .ghost-dismiss,
+    .night-wrap-overlay.active .night-wrap-title,
+    .night-wrap-overlay.active .night-wrap-body,
+    .night-wrap-overlay.active .night-wrap-stats,
+    .night-wrap-overlay.active .night-wrap-close,
+    .empty-feed.active .empty-icon,
+    .new-posts-pill, .notif-badge, .reaction-btn .count.count-tick {
+        animation: none !important;
     }
 }
