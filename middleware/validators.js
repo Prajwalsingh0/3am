@@ -2,7 +2,7 @@ const { body, validationResult } = require('express-validator');
 
 const VALID_MOODS = ['anxious', 'sad', 'excited', 'lonely', "can't stop thinking", 'just bored'];
 const VALID_REPORT_REASONS = ['offensive', 'spam', 'harassment', 'other'];
-const VALID_REACTIONS = ['😔', '💀', '🫂', '❤️‍🩹'];
+const VALID_REACTIONS = ['😔', '💀', '🫂', '❤️‍🩹', '🌙'];
 
 const validate = (req, res, next) => {
     const errors = validationResult(req);

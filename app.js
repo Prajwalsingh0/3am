@@ -21,7 +21,36 @@
         // Soft indicator thresholds — never block posting
         SOFT_POST_WARN: 500,
         SOFT_REPLY_WARN: 280,
-        REACTIONS: ['😔', '💀', '🫂', '❤️‍🩹'],
+        REACTIONS: ['😔', '💀', '🫂', '❤️‍🩹', '🌙'],
+        // Emotional marginalia — each stored emoji maps to a hand-drawn line mark.
+        // `icon` is the inner SVG markup (24×24 viewBox, stroke=currentColor).
+        REACTION_META: {
+            '😔': {
+                label: 'heavy',
+                icon: '<path pathLength="1" d="M12 3.8c3.1 4 5 6.6 5 9.4a5 5 0 0 1-10 0c0-2.8 1.9-5.4 5-9.4z"/>'
+            },
+            '💀': {
+                label: 'gone quiet',
+                icon: '<path pathLength="1" d="M12 3.5a6.8 6.8 0 0 0-6.8 6.8c0 2.5 1.3 4.3 2.8 5.4V18a1.2 1.2 0 0 0 1.2 1.2h5.6a1.2 1.2 0 0 0 1.2-1.2v-2.3c1.5-1.1 2.8-2.9 2.8-5.4A6.8 6.8 0 0 0 12 3.5z"/>' +
+                      '<circle pathLength="1" cx="9.4" cy="10.6" r="0.9" fill="currentColor" stroke="none"/>' +
+                      '<circle pathLength="1" cx="14.6" cy="10.6" r="0.9" fill="currentColor" stroke="none"/>' +
+                      '<path pathLength="1" d="M11 14.8h2"/>'
+            },
+            '🫂': {
+                label: 'held',
+                icon: '<path pathLength="1" d="M9.5 4.5c-3 1-4.8 3.4-4.8 7s1.8 6 4.8 7"/>' +
+                      '<path pathLength="1" d="M14.5 4.5c3 1 4.8 3.4 4.8 7s-1.8 6-4.8 7"/>'
+            },
+            '❤️‍🩹': {
+                label: 'mending',
+                icon: '<path pathLength="1" d="M12 19.5C7.2 15.8 4 13 4 9.6 4 7 6 5 8.5 5c1.5 0 2.9.8 3.5 2 .6-1.2 2-2 3.5-2C18 5 20 7 20 9.6c0 3.4-3.2 6.2-8 9.9z"/>' +
+                      '<path pathLength="1" d="M7.6 11.8l8.8-4.4" stroke-dasharray="0.14 0.16"/>'
+            },
+            '🌙': {
+                label: 'still awake',
+                icon: '<path pathLength="1" d="M19.6 13.9A8.4 8.4 0 1 1 10.1 4.4a6.9 6.9 0 0 0 9.5 9.5z"/>'
+            }
+        },
         MOODS: ['anxious', 'sad', 'excited', 'lonely', "can't stop thinking", 'just bored'],
         CUSTOM_MOOD_PLACEHOLDER: '✏️ other...',
         MOOD_EMOJIS: {
@@ -1810,12 +1839,14 @@
         const reactionRow = document.createElement('div'); reactionRow.className = 'reaction-row';
         const reactions = post.reactions || {};
         CONFIG.REACTIONS.forEach(emoji => {
+            const meta = CONFIG.REACTION_META[emoji] || { label: emoji, icon: '' };
             const btn = document.createElement('button');
             btn.className = 'reaction-btn';
             btn.dataset.emoji = emoji;
-            btn.setAttribute('aria-label', `React with ${emoji}`);
-            btn.title = emoji;
-            const es = document.createElement('span'); es.className = 'emoji'; es.setAttribute('aria-hidden', 'true'); es.textContent = emoji;
+            btn.setAttribute('aria-label', `React: ${meta.label}`);
+            btn.title = meta.label;
+            const es = document.createElement('span'); es.className = 'react-icon'; es.setAttribute('aria-hidden', 'true');
+            es.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${meta.icon}</svg>`;
             const cs = document.createElement('span'); cs.className = 'count';
             const arr = reactions[emoji];
             const count = Array.isArray(arr) ? arr.length : 0;
