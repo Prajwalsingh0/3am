@@ -2110,6 +2110,14 @@
 
         // Keyboard
         document.addEventListener('keydown', (e) => {
+            // "/" jumps to the composer — standard forum shortcut
+            if (e.key === '/' && AppState.current === AppState.OPEN && DOM.open.postInput) {
+                const tag = document.activeElement && document.activeElement.tagName;
+                if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+                    e.preventDefault();
+                    DOM.open.postInput.focus();
+                }
+            }
             if (e.key === 'Escape') {
                 if (AppState.notifDrawerOpen) closeNotifDrawer();
                 if (AppState.reportPickerPostId) closeReportPicker();

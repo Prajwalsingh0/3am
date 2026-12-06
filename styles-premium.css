@@ -1,0 +1,412 @@
+/* ════════════════════════════════════════════════════════════════
+   styles-premium.css — "Nocturne" design layer.
+   Loaded last. Deepens the night atmosphere, refines surfaces,
+   and gives the app a moonlit, editorial finish.
+   ════════════════════════════════════════════════════════════════ */
+
+:root {
+    --font-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+    --surface-1: linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0.018) 100%);
+    --hairline: rgba(255,255,255,0.07);
+    --glow-accent: rgba(125, 135, 255, 0.16);
+}
+
+/* ─── 1 · Atmosphere ────────────────────────────────────────────
+   Slow-drifting aurora veils behind everything. Pure CSS, two
+   blurred radial blobs — GPU-cheap, no canvas cost. */
+body::before {
+    content: '';
+    position: fixed;
+    inset: -20%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(38% 30% at 18% 8%,  rgba(94, 106, 210, 0.10) 0%, transparent 70%),
+        radial-gradient(30% 26% at 85% 18%, rgba(64, 140, 160, 0.07) 0%, transparent 70%),
+        radial-gradient(45% 35% at 50% 105%, rgba(140, 90, 200, 0.08) 0%, transparent 72%);
+    animation: auroraDrift 46s ease-in-out infinite alternate;
+}
+@keyframes auroraDrift {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    50%  { transform: translate3d(2.5%, -2%, 0) scale(1.04); }
+    100% { transform: translate3d(-2%, 2.5%, 0) scale(1.02); }
+}
+
+body {
+    background-color: #07080c;
+    background-image:
+        radial-gradient(120% 60% at 50% -10%, rgba(70, 80, 160, 0.14) 0%, transparent 60%);
+}
+
+::selection { background: rgba(113, 112, 255, 0.35); color: #fff; }
+
+/* Slim, quiet scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.10);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.18); background-clip: padding-box; border: 3px solid transparent; }
+html { scrollbar-color: rgba(255,255,255,0.14) transparent; scrollbar-width: thin; }
+
+/* ─── 2 · Typography — serif for the poetic moments ────────────── */
+.app-title,
+.feed-header h2,
+.onboarding-title,
+.ghost-text,
+.night-wrap-title,
+.empty-feed p,
+.empty-sub,
+.comfort-message,
+.closed-message,
+.opening-message,
+.time-reminder p,
+.exit-main,
+.exit-sub {
+    font-family: var(--font-serif);
+    font-weight: 400;
+}
+.app-title {
+    font-size: 2.6rem;
+    letter-spacing: 0.01em;
+    background: linear-gradient(180deg, #f4f2ff 0%, #c9c2f5 55%, #8f86d8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.app-title.small { font-size: 1.45rem; }
+.onboarding-title {
+    font-size: 2rem;
+    letter-spacing: 0.01em;
+    color: var(--text-primary);
+    margin-bottom: 0.6rem;
+}
+.onboarding-body {
+    font-size: 1.02rem;
+    color: var(--text-secondary);
+    line-height: 1.65;
+    max-width: 34ch;
+}
+.ghost-text { font-size: 1.6rem; }
+.empty-feed p { font-size: 1.35rem; font-style: italic; }
+.empty-sub { font-style: italic; }
+.comfort-message {
+    font-style: italic;
+    font-size: 1.05rem;
+    color: var(--text-muted);
+    max-width: 40ch;
+    line-height: 1.6;
+}
+.feed-header h2 { font-size: 1.3rem; letter-spacing: 0.01em; }
+
+/* ─── 3 · Header — deeper glass, hairline glow ────────────────── */
+.app-header {
+    background: rgba(9, 10, 15, 0.78);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    border-bottom: 1px solid var(--hairline);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 14px 44px rgba(0,0,0,0.35);
+}
+.live-indicator {
+    background: rgba(39, 166, 68, 0.08);
+    border-color: rgba(39, 166, 68, 0.22);
+    box-shadow: 0 0 18px rgba(39, 166, 68, 0.08);
+}
+.active-users {
+    border: 1px solid var(--hairline);
+    background: rgba(255,255,255,0.03);
+}
+
+/* ─── 4 · Composer — the centerpiece card ─────────────────────── */
+.create-post-section { margin-bottom: 2.25rem; }
+.post-input-wrapper {
+    background: var(--surface-1);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 18px;
+    padding: 1.4rem 1.4rem 1.1rem;
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.05),
+        0 18px 50px rgba(0,0,0,0.42);
+    transition: border-color 0.3s ease, box-shadow 0.35s ease, transform 0.35s var(--ease-out-expo, cubic-bezier(0.16,1,0.3,1));
+}
+.post-input-wrapper:hover { border-color: rgba(255,255,255,0.13); }
+.post-input-wrapper:focus-within {
+    border-color: rgba(125,135,255,0.45);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.06),
+        0 18px 60px rgba(0,0,0,0.5),
+        0 0 0 1px rgba(125,135,255,0.12),
+        0 0 44px rgba(94,106,210,0.10);
+}
+#post-input { font-size: 1.02rem; }
+#post-input::placeholder { color: rgba(154,160,180,0.55); font-style: italic; }
+
+.mood-picker, .mood-filter-bar {
+    scrollbar-width: none;
+}
+.mood-pill, .mood-filter-pill {
+    background: rgba(255,255,255,0.035);
+    border-color: rgba(255,255,255,0.08);
+    color: var(--text-muted);
+    transition: all 0.22s ease;
+}
+.mood-pill:hover, .mood-filter-pill:hover {
+    border-color: rgba(125,135,255,0.5);
+    color: var(--text-secondary);
+    background: rgba(125,135,255,0.08);
+    transform: translateY(-1px);
+}
+.mood-pill.active, .mood-filter-pill.active {
+    background: linear-gradient(135deg, rgba(94,106,210,0.28), rgba(125,135,255,0.16));
+    border-color: rgba(125,135,255,0.55);
+    color: #d6d4ff;
+    box-shadow: 0 0 16px rgba(94,106,210,0.22), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+
+/* ─── 5 · Post cards — moonlit paper ──────────────────────────── */
+.post-card {
+    background: var(--surface-1);
+    border: 1px solid rgba(255,255,255,0.075);
+    border-radius: 18px;
+    padding: 1.6rem 1.6rem 1.4rem;
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.045),
+        0 10px 36px rgba(0,0,0,0.35);
+}
+.post-card:hover {
+    border-color: rgba(125,135,255,0.30);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.06),
+        0 20px 55px rgba(0,0,0,0.5),
+        0 0 40px rgba(94,106,210,0.07);
+}
+.post-card.has-new-reply { border-color: rgba(192,96,240,0.5); }
+.post-content {
+    font-size: 1.04rem;
+    line-height: 1.75;
+    letter-spacing: 0.002em;
+}
+.post-time { color: rgba(154,160,255,0.75); }
+.post-anonymous { color: var(--text-subtle); }
+.mood-tag { border-radius: 999px; }
+.kept-badge {
+    background: linear-gradient(135deg, rgba(154,140,255,0.16), rgba(94,106,210,0.10));
+    border-color: rgba(154,140,255,0.3);
+    color: #c3b8ff;
+}
+
+/* Action pills — reactions & whisper */
+.reaction-btn, .whisper-btn {
+    border-radius: 999px;
+    background: rgba(255,255,255,0.03);
+    border-color: rgba(255,255,255,0.08);
+    min-height: 36px;
+}
+.reaction-btn:hover, .whisper-btn:hover {
+    background: rgba(125,135,255,0.09);
+    border-color: rgba(125,135,255,0.45);
+    color: #cfcaff;
+}
+.reaction-btn.reacted {
+    background: linear-gradient(135deg, rgba(90,122,90,0.28), rgba(90,122,90,0.14));
+    border-color: rgba(120,180,120,0.45);
+    color: #a8d8a8;
+    box-shadow: 0 0 14px rgba(90,160,90,0.12);
+}
+.whisper-btn.active {
+    background: linear-gradient(135deg, rgba(94,106,210,0.25), rgba(125,135,255,0.14));
+    border-color: rgba(125,135,255,0.55);
+    color: #d6d4ff;
+    box-shadow: 0 0 18px rgba(94,106,210,0.22);
+}
+
+/* ─── 6 · Primary action — the share button ───────────────────── */
+.post-btn {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #4a55c8 0%, #5e6ad2 45%, #7c6ff0 100%);
+    border: 1px solid rgba(160,170,255,0.35);
+    color: #fff;
+    border-radius: 14px;
+    font-weight: 560;
+    letter-spacing: 0.01em;
+    box-shadow:
+        0 8px 26px rgba(78, 88, 210, 0.38),
+        inset 0 1px 0 rgba(255,255,255,0.18);
+    transition: transform 0.25s var(--ease-out-expo, cubic-bezier(0.16,1,0.3,1)), box-shadow 0.3s ease, filter 0.25s ease;
+}
+.post-btn:not(:disabled):hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+    box-shadow:
+        0 12px 34px rgba(78, 88, 210, 0.5),
+        inset 0 1px 0 rgba(255,255,255,0.22);
+}
+.post-btn:not(:disabled):active { transform: translateY(0) scale(0.97); }
+.post-btn:disabled {
+    background: rgba(255,255,255,0.05);
+    border-color: rgba(255,255,255,0.08);
+    color: var(--text-subtle);
+    box-shadow: none;
+}
+.post-btn::after { border-radius: inherit; }
+
+/* ─── 7 · Overlays — drawers, pickers, menus ──────────────────── */
+.post-menu-dropdown {
+    background: rgba(13, 14, 22, 0.92);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 14px;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+.report-picker, .notif-drawer {
+    background: rgba(12, 13, 20, 0.92);
+    backdrop-filter: blur(22px) saturate(1.2);
+    -webkit-backdrop-filter: blur(22px) saturate(1.2);
+    border-top: 1px solid rgba(255,255,255,0.09);
+}
+.night-wrap-inner {
+    background: linear-gradient(180deg, rgba(20,22,34,0.9), rgba(10,11,18,0.94));
+    border-radius: 20px;
+    border-color: rgba(255,255,255,0.1);
+    box-shadow: 0 30px 90px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.night-wrap-title { font-size: 1.7rem; }
+.night-wrap-close {
+    border-radius: 999px;
+    background: linear-gradient(135deg, #4a55c8, #7c6ff0);
+    box-shadow: 0 6px 20px rgba(78,88,210,0.35);
+    padding: 0.65rem 2rem;
+}
+.night-wrap-close:hover { filter: brightness(1.1); background: linear-gradient(135deg, #4a55c8, #7c6ff0); }
+
+/* ─── 8 · Ghost & toast — the emotional beats ─────────────────── */
+.ghost-inner {
+    background: linear-gradient(180deg, rgba(18,20,32,0.72), rgba(10,11,18,0.85));
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 24px;
+    padding: 3rem 2.75rem;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 40px 120px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05);
+    max-width: 560px;
+}
+.ghost-eyebrow { letter-spacing: 0.22em; text-transform: uppercase; font-size: 0.7rem; font-family: var(--font-main); font-style: normal; color: rgba(154,160,255,0.6); }
+.ghost-text { text-shadow: 0 0 80px rgba(154,140,255,0.22); }
+.toast {
+    background: rgba(16, 17, 26, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 999px;
+    padding: 0.7rem 1.4rem;
+    box-shadow: 0 14px 44px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.06);
+    font-weight: 450;
+}
+.toast.exit-toast {
+    border-radius: 18px;
+    border-color: rgba(154,140,255,0.35);
+    background: rgba(18, 14, 30, 0.95);
+    box-shadow: 0 0 60px rgba(94,106,210,0.18), 0 14px 44px rgba(0,0,0,0.6);
+}
+.toast.poetic-toast { font-family: var(--font-serif); font-size: 1.05rem; font-style: italic; letter-spacing: 0.01em; }
+
+/* ─── 9 · Onboarding — editorial welcome ──────────────────────── */
+.onboarding-overlay {
+    background:
+        radial-gradient(60% 45% at 50% 0%, rgba(70,80,160,0.16) 0%, transparent 70%),
+        #05060a;
+}
+.onboarding-icon {
+    font-size: 3rem;
+    filter: drop-shadow(0 0 26px rgba(154,140,255,0.4));
+    margin-bottom: 1.25rem;
+}
+.onboarding-dot {
+    transition: all 0.35s var(--ease-out-expo, cubic-bezier(0.16,1,0.3,1));
+}
+.onboarding-dot.active {
+    background: linear-gradient(135deg, #8f86d8, #5e6ad2);
+    box-shadow: 0 0 12px rgba(125,135,255,0.5);
+    transform: scale(1.25);
+}
+.onboarding-arrow, .onboarding-enter {
+    border-radius: 999px;
+    transition: all 0.25s ease;
+}
+.onboarding-enter:not(:disabled) {
+    background: linear-gradient(135deg, #4a55c8, #7c6ff0);
+    border: 1px solid rgba(160,170,255,0.4);
+    color: #fff;
+    box-shadow: 0 8px 26px rgba(78,88,210,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.onboarding-enter:not(:disabled):hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+}
+.onboarding-enter:not(:disabled):active { transform: translateY(0) scale(0.97); }
+.onboarding-skip {
+    letter-spacing: 0.14em;
+    text-transform: lowercase;
+}
+
+/* ─── 10 · Small details ──────────────────────────────────────── */
+.countdown { letter-spacing: 0.12em; }
+.status-badge { border-radius: 999px; backdrop-filter: blur(8px); }
+.mood-tag { backdrop-filter: blur(4px); }
+.whisper-item {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-left: 2px solid rgba(125,135,255,0.35);
+    border-radius: 12px;
+}
+.whisper-textarea {
+    border-radius: 14px;
+    background: rgba(255,255,255,0.03);
+    border-color: rgba(255,255,255,0.09);
+    transition: border-color 0.25s, box-shadow 0.25s;
+}
+.whisper-textarea:focus {
+    border-color: rgba(125,135,255,0.5);
+    box-shadow: 0 0 0 1px rgba(125,135,255,0.15), 0 0 30px rgba(94,106,210,0.08);
+    outline: none;
+}
+.whisper-send-btn {
+    border-radius: 999px;
+    background: linear-gradient(135deg, #4a55c8, #7c6ff0);
+    border: none;
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(78,88,210,0.35);
+    transition: transform 0.2s ease, filter 0.2s ease;
+}
+.whisper-send-btn:hover:not(:disabled) { transform: translateY(-1px) scale(1.05); filter: brightness(1.1); }
+.whisper-send-btn:disabled { opacity: 0.4; }
+.new-posts-pill {
+    background: linear-gradient(135deg, rgba(20,22,36,0.95), rgba(14,15,26,0.95));
+    border: 1px solid rgba(125,135,255,0.4);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 10px 34px rgba(0,0,0,0.5), 0 0 24px rgba(94,106,210,0.15);
+}
+.empty-feed .empty-icon { filter: drop-shadow(0 0 30px rgba(154,140,255,0.25)); }
+.posting-as-preview { letter-spacing: 0.02em; }
+.dev-bypass-btn { border-radius: 999px; }
+
+/* ─── 11 · Motion respect ─────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+    body::before { animation: none; }
+    .post-input-wrapper, .post-btn, .mood-pill, .mood-filter-pill,
+    .reaction-btn, .whisper-btn, .onboarding-arrow, .onboarding-enter {
+        transition: none;
+    }
+}
+
+/* ─── 12 · Mobile polish ──────────────────────────────────────── */
+@media (max-width: 600px) {
+    .post-card { padding: 1.3rem 1.2rem 1.2rem; border-radius: 16px; }
+    .post-input-wrapper { padding: 1.1rem 1.1rem 0.9rem; border-radius: 16px; }
+    .app-title { font-size: 2.1rem; }
+    .ghost-inner { padding: 2.25rem 1.5rem; border-radius: 20px; }
+    .ghost-text { font-size: 1.3rem; }
+}
