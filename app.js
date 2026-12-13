@@ -52,6 +52,15 @@
             }
         },
         MOODS: ['anxious', 'sad', 'excited', 'lonely', "can't stop thinking", 'just bored'],
+        // Made-up broadcast frequencies — each mood is a station on the dial
+        STATION_FREQS: {
+            'anxious': '88.1',
+            'sad': '90.3',
+            'excited': '94.7',
+            'lonely': '97.5',
+            "can't stop thinking": '101.1',
+            'just bored': '104.9'
+        },
         CUSTOM_MOOD_PLACEHOLDER: '✏️ other...',
         MOOD_EMOJIS: {
             'anxious': '😰',
@@ -198,6 +207,7 @@
         exitWarn2Shown: false,
         exitRitualStarted: false,
         ghostShown: false,
+        ghostPost: null,
         nightWrapShown: false,
 
         // ── Reply Notifications ──────────────────────────────────
@@ -341,6 +351,12 @@
             desktopRefreshBtn: document.getElementById('desktop-refresh-btn'),
             typingIndicator: document.getElementById('typing-indicator'),
             typingText: document.getElementById('typing-text'),
+            onairProgress: document.getElementById('onair-progress'),
+            onairRemaining: document.getElementById('onair-remaining'),
+            ghostRailCard: document.getElementById('ghost-rail-card'),
+            ghostRailText: document.getElementById('ghost-rail-text'),
+            ghostRailMeta: document.getElementById('ghost-rail-meta'),
+            themeToggle: document.getElementById('theme-toggle'),
         },
         toast: document.getElementById('toast'),
         liveIndicator: document.getElementById('live-indicator'),
@@ -594,8 +610,18 @@
             const res = await fetch('/api/ghost', { signal: AbortSignal.timeout(4000) });
             if (!res.ok) return;
             const data = await res.json();
-            if (data.ghost) showGhostOverlay(data.ghost);
+            if (data.ghost) { AppState.ghostPost = data.ghost; showGhostOverlay(data.ghost); renderGhostCard(); }
         } catch (e) { /* skip */ }
+    }
+
+    // Right-rail ghost card — the same kept post, resting in the margin
+    function renderGhostCard() {
+        const ghost = AppState.ghostPost;
+        if (!ghost || !DOM.open.ghostRailCard || !DOM.open.ghostRailText) return;
+        DOM.open.ghostRailText.textContent = ghost.content;
+        const moodLabel = ghost.mood ? (CONFIG.MOOD_EMOJIS[ghost.mood] ? `${CONFIG.MOOD_EMOJIS[ghost.mood]} ` : '') + ghost.mood : '';
+        DOM.open.ghostRailMeta.textContent = moodLabel ? `${moodLabel} · kept with the night` : 'kept with the night';
+        DOM.open.ghostRailCard.hidden = false;
     }
 
     function showGhostOverlay(ghost) {
@@ -1473,16 +1499,21 @@
         if (!DOM.open.moodFilterBar) return;
         DOM.open.moodFilterBar.innerHTML = '';
         const allBtn = document.createElement('button');
-        allBtn.className = 'mood-filter-pill' + (AppState.activeMoodFilter === null ? ' active' : '');
-        allBtn.textContent = 'All'; allBtn.setAttribute('aria-pressed', AppState.activeMoodFilter === null); allBtn.setAttribute('aria-label', 'Show all posts');
+        allBtn.className = 'mood-filter-pill station' + (AppState.activeMoodFilter === null ? ' active' : '');
+        allBtn.setAttribute('aria-pressed', AppState.activeMoodFilter === null); allBtn.setAttribute('aria-label', 'Tune to all stations');
+        const allName = document.createElement('span'); allName.className = 'station-name'; allName.textContent = 'All frequencies';
+        const allFreq = document.createElement('span'); allFreq.className = 'station-freq'; allFreq.textContent = '88.1–104.9';
+        allBtn.appendChild(allName); allBtn.appendChild(allFreq);
         allBtn.addEventListener('click', () => { AppState.activeMoodFilter = null; loadPosts(); renderMoodFilterBar(); });
         DOM.open.moodFilterBar.appendChild(allBtn);
         CONFIG.MOODS.forEach(mood => {
             const btn = document.createElement('button');
-            btn.className = 'mood-filter-pill' + (AppState.activeMoodFilter === mood ? ' active' : '');
-            btn.setAttribute('aria-pressed', AppState.activeMoodFilter === mood); btn.setAttribute('aria-label', `Filter by ${mood}`);
-            const em = document.createElement('span'); em.setAttribute('aria-hidden', 'true'); em.textContent = CONFIG.MOOD_EMOJIS[mood] + ' ';
-            btn.appendChild(em); btn.appendChild(document.createTextNode(mood));
+            btn.className = 'mood-filter-pill station' + (AppState.activeMoodFilter === mood ? ' active' : '');
+            btn.setAttribute('aria-pressed', AppState.activeMoodFilter === mood); btn.setAttribute('aria-label', `Tune to ${mood}`);
+            const em = document.createElement('span'); em.className = 'station-mood-emoji'; em.setAttribute('aria-hidden', 'true'); em.textContent = CONFIG.MOOD_EMOJIS[mood];
+            const name = document.createElement('span'); name.className = 'station-name'; name.textContent = mood;
+            const freq = document.createElement('span'); freq.className = 'station-freq'; freq.textContent = CONFIG.STATION_FREQS[mood] || '';
+            btn.appendChild(em); btn.appendChild(name); btn.appendChild(freq);
             btn.addEventListener('click', () => { AppState.activeMoodFilter = mood; loadPosts(); renderMoodFilterBar(); });
             DOM.open.moodFilterBar.appendChild(btn);
         });
@@ -1707,7 +1738,18 @@
 
     function renderClosedScreen() {
         const now = getTrustedTime().time;
-        DOM.closed.countdown.textContent = formatCountdown(getNextOpeningTime(now) - now);
+        const text = formatCountdown(getNextOpeningTime(now) - now);
+        // Render as tile spans so the Notes theme can show HH:MM:SS tiles;
+        // textContent still reads "HH:MM:SS" for tests/AT.
+        const parts = String(text).split(':');
+        if (parts.length === 3 && DOM.closed.countdown) {
+            DOM.closed.countdown.innerHTML =
+                `<span class="cd-part">${parts[0]}</span><span class="cd-sep">:</span>` +
+                `<span class="cd-part">${parts[1]}</span><span class="cd-sep">:</span>` +
+                `<span class="cd-part">${parts[2]}</span>`;
+        } else if (DOM.closed.countdown) {
+            DOM.closed.countdown.textContent = text;
+        }
         DOM.closed.timezone.textContent = AppState.timezone || 'Unknown';
     }
     function renderOpeningScreen() { DOM.opening.minutesUntil.textContent = getMinutesUntilOpen(getTrustedTime().time); }
@@ -1729,6 +1771,19 @@
                 : 'closing…';
         }
         DOM.open.postCount.textContent = `${AppState.posts.length} entr${AppState.posts.length !== 1 ? 'ies' : 'y'}`;
+        // On-air progress: fraction of the 1:00–6:00 window elapsed
+        if (DOM.open.onairProgress) {
+            const minsInto = now.getHours() * 60 + now.getMinutes() - 60; // minutes since 01:00
+            const windowMin = 300;
+            const frac = Math.min(1, Math.max(0, minsInto / windowMin));
+            DOM.open.onairProgress.style.width = `${(frac * 100).toFixed(1)}%`;
+        }
+        if (DOM.open.onairRemaining) {
+            const minsLeft = getMinutesUntilClose(now);
+            DOM.open.onairRemaining.textContent = minsLeft > 0
+                ? `${Math.floor(minsLeft / 60)}h ${minsLeft % 60}m left`
+                : 'closing…';
+        }
         checkExitRitual(now);
     }
 
@@ -1809,8 +1864,9 @@
 
         if (post.userId === userId && AppState.newReplies.has(post.id)) article.classList.add('has-new-reply');
 
-        // Heartbeat dot
+        // Waveform — six thin bars that quicken as 6AM approaches
         const hbDot = document.createElement('span'); hbDot.className = 'heartbeat-dot'; hbDot.setAttribute('aria-hidden', 'true');
+        for (let b = 0; b < 6; b++) { const bar = document.createElement('i'); bar.className = 'wave-bar'; hbDot.appendChild(bar); }
         hbDot.style.setProperty('--pulse-duration', `${heartbeat.pulseDuration}s`);
         hbDot.style.setProperty('--pulse-color', heartbeat.color);
         article.appendChild(hbDot);
@@ -1840,7 +1896,7 @@
             // Show soul ID: use post's userId if it's the viewer's own post,
             // or a generic tag for others (we don't expose other users' IDs)
             const myId = getUserId();
-            author.textContent = post.userId === myId ? getSoulId() : 'a soul';
+            author.textContent = `soul #${String(post.userId || '').slice(0, 4)}`;
             author.className = 'post-anonymous' + (post.userId === myId ? ' post-soul-id' : '');
         }
         meta.appendChild(timeEl); meta.appendChild(author);
@@ -2061,6 +2117,27 @@
     }
 
     // ════════════════════════════════════════════════════════
+    // THEME — transmission (default, dark) / notes (light)
+    // ════════════════════════════════════════════════════════
+    function initTheme() {
+        if (!DOM.open.themeToggle) return;
+        const root = document.documentElement;
+        const sync = () => {
+            const isNotes = root.dataset.theme === 'notes';
+            DOM.open.themeToggle.setAttribute('aria-pressed', String(isNotes));
+            DOM.open.themeToggle.setAttribute('aria-label', isNotes ? 'Switch to Transmission theme' : 'Switch to Notes theme');
+        };
+        sync();
+        DOM.open.themeToggle.addEventListener('click', () => {
+            const next = root.dataset.theme === 'notes' ? 'transmission' : 'notes';
+            root.dataset.theme = next;
+            try { localStorage.setItem('3am-theme', next); } catch (e) { /* private mode */ }
+            sync();
+            safeVibrate(20);
+        });
+    }
+
+    // ════════════════════════════════════════════════════════
     // INIT
     // ════════════════════════════════════════════════════════
     async function init() {
@@ -2070,6 +2147,7 @@
         setInterval(syncServerTime, CONFIG.TIME_SYNC_INTERVAL_MS);
         renderMoodPicker();
         initOnboarding();
+        initTheme();
 
         // Show dev badge immediately if already in spoof mode from localStorage or __DEV_OVERRIDE
         if (AppState.isSpoofMode) showDevModeBadge();

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#08090a">
+    <meta name="theme-color" content="#0C0905">
     <meta name="description" content="A safe space for nighttime thoughts. Open only between 1:00 AM and 6:00 AM.">
     <meta name="keywords" content="3am, nighttime, anonymous, thoughts, community, insomnia">
 
@@ -36,7 +36,16 @@
     <title>The 3AM Channel</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Caveat:wght@600;700&family=Nunito:wght@600;700;800;900&family=Courier+Prime:wght@400;700&family=Archivo+Black&display=swap" rel="stylesheet">
+    <script>
+        // Apply saved theme before first paint — no flash
+        (function () {
+            try {
+                var t = localStorage.getItem('3am-theme');
+                document.documentElement.dataset.theme = (t === 'notes') ? 'notes' : 'transmission';
+            } catch (e) { document.documentElement.dataset.theme = 'transmission'; }
+        })();
+    </script>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="styles-polish.css">
     <link rel="stylesheet" href="styles-ux.css">
@@ -94,28 +103,42 @@
 
     <div id="app" role="main">
         <div id="closed-screen" class="screen active" role="region" aria-label="Channel closed">
-            <div class="screen-content">
-                <div class="moon-icon" role="img" aria-label="Moon icon" tabindex="0" title="The 3AM Channel">
-                    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <circle cx="50" cy="50" r="40" fill="#1a1a2e" opacity="0.5" />
-                        <path d="M30 50 Q50 30 70 50 Q50 70 30 50" fill="#2d2d44" opacity="0.8" />
-                        <circle cx="35" cy="45" r="3" fill="#3d3d5c" opacity="0.6" />
-                        <circle cx="65" cy="55" r="2" fill="#3d3d5c" opacity="0.6" />
-                    </svg>
+            <div class="screen-content closed-content">
+                <div class="notes-moon" aria-hidden="true">
+                    <span class="moon-eye moon-eye-l"></span>
+                    <span class="moon-eye moon-eye-r"></span>
+                </div>
+                <span class="closed-star closed-star-1" aria-hidden="true">✦</span>
+                <span class="closed-star closed-star-2" aria-hidden="true">✦</span>
+                <span class="closed-star closed-star-3" aria-hidden="true">✦</span>
+                <div class="status-badge closed offair-pill">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span>Off air</span>
                 </div>
                 <h1 class="app-title">The 3AM Channel</h1>
                 <p class="closed-message">The channel is closed right now.</p>
-                <div class="status-badge closed">
-                    <span class="status-dot" aria-hidden="true"></span>
-                    <span>Closed until tonight</span>
-                </div>
                 <div class="next-opening" aria-live="polite">
-                    <p>Next opening in</p>
+                    <p class="broadcast-label">Next broadcast in</p>
                     <div id="countdown" class="countdown" aria-label="Time until opening" role="timer">--:--:--</div>
                 </div>
-                <div class="hours-info">
-                    <p>We open between 1:00 AM – 6:00 AM</p>
-                    <p class="timezone-info">Your time zone: <span id="timezone-display">Detecting...</span></p>
+                <div class="radio-dial" aria-hidden="true">
+                    <div class="dial-ticks"></div>
+                    <div class="dial-needle"></div>
+                    <div class="dial-hub"></div>
+                </div>
+                <div class="closed-panels">
+                    <div class="closed-panel">
+                        <span class="closed-panel-label">On-air hours</span>
+                        <span class="closed-panel-value">1:00 – 6:00 AM</span>
+                    </div>
+                    <div class="closed-panel">
+                        <span class="closed-panel-label">Your time zone</span>
+                        <span class="closed-panel-value" id="timezone-display">Detecting...</span>
+                    </div>
+                    <div class="closed-panel">
+                        <span class="closed-panel-label">Retention</span>
+                        <span class="closed-panel-value">No accounts. Gone by 6 AM.</span>
+                    </div>
                 </div>
                 <div class="comfort-message" role="complementary">
                     "Whatever you're going through, this space will be here for you when the world gets quiet."
@@ -137,9 +160,11 @@
                 </div>
                 <h1 class="app-title">The 3AM Channel</h1>
                 <p class="opening-message">Opening soon...</p>
+                <div class="opening-pulse" aria-hidden="true"><span class="opening-pulse-dot"></span></div>
+                <p class="opening-breath">Take a breath.</p>
                 <div class="status-badge opening">
                     <span class="status-dot pulse" aria-hidden="true"></span>
-                    <span>Opening in <span id="minutes-until" aria-live="polite">--</span> minutes</span>
+                    <span>On air in <span id="minutes-until" aria-live="polite">--</span> minutes</span>
                 </div>
                 <div class="time-reminder">
                     <p>Get ready. Take a breath.</p>
@@ -164,6 +189,9 @@
                     </div>
                 </div>
                 <div class="header-right">
+                    <button id="theme-toggle" class="theme-toggle" aria-label="Switch theme" aria-pressed="false">
+                        <span class="theme-toggle-icon" aria-hidden="true">◐</span>
+                    </button>
                     <button id="notif-bell" class="notif-bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
                         <svg class="notif-bell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
@@ -171,12 +199,17 @@
                         </svg>
                         <span id="notif-badge" class="notif-badge" aria-live="polite" hidden>0</span>
                     </button>
-                    <div class="status-badge open">
+                    <div class="status-badge open onair-pill">
                         <span class="status-dot" aria-hidden="true"></span>
-                        <span>open till 6</span>
+                        <span>On air</span>
                     </div>
                 </div>
             </header>
+            <div class="onair-bar" aria-hidden="true">
+                <span class="onair-label">Open till 6</span>
+                <div class="onair-track"><div id="onair-progress" class="onair-progress"></div></div>
+                <span id="onair-remaining" class="onair-remaining">--</span>
+            </div>
 
             <main class="main-content">
                 <div id="ptr-indicator" class="ptr-indicator" aria-hidden="true">
@@ -187,9 +220,15 @@
                     <span class="typing-dots"><span></span><span></span><span></span></span>
                     <span id="typing-text" class="typing-text">someone is awake and typing...</span>
                 </div>
+                <div class="open-layout">
+                <aside class="rail rail-left" aria-label="Stations">
+                    <h2 class="rail-title">Stations</h2>
+                    <div id="mood-filter-bar" class="mood-filter-bar" role="group" aria-label="Filter posts by mood"></div>
+                </aside>
+                <div class="feed-column">
                 <section class="create-post-section" aria-label="Share a thought">
                     <div class="composer-head">
-                        <span class="composer-kicker">✦ write into the night</span>
+                        <span class="composer-kicker">Write into the night</span>
                         <span class="composer-hint">press <kbd>/</kbd> to focus</span>
                     </div>
                     <div class="post-input-wrapper">
@@ -222,7 +261,6 @@
                         <h2>the night's entries</h2>
                         <span id="post-count" class="post-count" aria-live="polite">0 entries</span>
                     </div>
-                    <div id="mood-filter-bar" class="mood-filter-bar" role="group" aria-label="Filter posts by mood"></div>
                     <div id="new-posts-pill" class="new-posts-pill" aria-live="polite" role="status" hidden>
                         <span id="new-posts-pill-text">↑ new posts</span>
                     </div>
@@ -243,6 +281,23 @@
                     </div>
                     <button id="desktop-refresh-btn" class="desktop-refresh-btn" aria-label="Refresh feed">↻ refresh</button>
                 </section>
+                </div>
+                <aside class="rail rail-right" aria-label="Tonight's margins">
+                    <div class="rail-card ghost-rail-card" id="ghost-rail-card" hidden>
+                        <p class="rail-card-label">carried over from last night</p>
+                        <p id="ghost-rail-text" class="ghost-rail-text"></p>
+                        <p id="ghost-rail-meta" class="ghost-rail-meta"></p>
+                    </div>
+                    <div class="rail-card">
+                        <p class="rail-card-label">Signing off</p>
+                        <p class="rail-card-body">At 6:00 AM every post is deleted. One survives.</p>
+                    </div>
+                    <div class="rail-card">
+                        <p class="rail-card-label">Heartbeat</p>
+                        <p class="rail-card-body">the dots quicken as the hour approaches. listen for the change.</p>
+                    </div>
+                </aside>
+                </div>
             </main>
             <div id="exit-message" class="exit-message" aria-live="polite" role="status">
                 <p class="exit-main">it's gone.</p>
