@@ -1871,6 +1871,91 @@ html { scrollbar-color: var(--panel-border) transparent; scrollbar-width: thin; 
 /* "2h 48m until 6:00" progress card — styled via existing onair bar; add a rail note */
 [data-theme="notes"] .rail-card .rail-card-body { font-family: var(--font-hand); font-size: 1.25rem; }
 
+/* ─── 21b · Share receipt — thermal paper, theme-independent ──── */
+.share-receipt {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    width: 340px;
+    background: #F5F2E9;
+    color: #1B1B1B;
+    font-family: 'Courier Prime', 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 22px 20px 0;
+    box-sizing: border-box;
+}
+.sr-head { text-align: center; }
+.sr-brand {
+    font-family: 'Archivo Black', 'Courier Prime', monospace;
+    font-size: 17px;
+    letter-spacing: 1px;
+}
+.sr-sub {
+    font-size: 9px;
+    letter-spacing: 2.5px;
+    margin-top: 4px;
+    color: #444;
+}
+.sr-dash {
+    border-top: 1.5px dashed #1B1B1B;
+    margin: 10px 0;
+    opacity: 0.7;
+}
+.sr-line { margin: 3px 0; letter-spacing: 0.5px; }
+.sr-body {
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+    padding: 4px 0;
+}
+.sr-tally { margin: 2px 0; }
+.sr-tally-row {
+    display: flex;
+    align-items: baseline;
+    margin: 2px 0;
+}
+.sr-tally-name { letter-spacing: 1px; }
+.sr-tally-dots {
+    flex: 1;
+    margin: 0 4px;
+    overflow: hidden;
+    white-space: nowrap;
+    color: #555;
+    font-size: 10px;
+}
+.sr-tally-n { font-weight: 700; min-width: 2ch; text-align: right; }
+.sr-barcode {
+    height: 44px;
+    margin: 12px -20px 0;
+    background: repeating-linear-gradient(90deg,
+        #1B1B1B 0 2px, transparent 2px 4px,
+        #1B1B1B 4px 7px, transparent 7px 9px,
+        #1B1B1B 9px 10px, transparent 10px 14px,
+        #1B1B1B 14px 17px, transparent 17px 19px);
+    opacity: 0.85;
+}
+.sr-thanks {
+    text-align: center;
+    font-family: 'Archivo Black', 'Courier Prime', monospace;
+    font-size: 13px;
+    letter-spacing: 2px;
+    margin: 14px 0 8px;
+}
+.sr-foot {
+    text-align: center;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: #555;
+    padding-bottom: 16px;
+}
+.sr-torn {
+    height: 9px;
+    margin: 0 -20px;
+    background: conic-gradient(from -55deg at 50% 0%, #F5F2E9 0deg 110deg, transparent 110deg 360deg) 0 0 / 14px 9px repeat-x;
+}
+
 /* ─── 22 · Motion respect ─────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
     body::before, .dial-needle, .opening-pulse, .live-dot, .wave-bar,

@@ -970,6 +970,14 @@
         shareItem.addEventListener('click', () => { closePostMenu(); sharePostAsImage(postId); });
         dropdown.appendChild(shareItem);
 
+        // Receipt option — only public post data, rendered off-screen
+        const receiptItem = document.createElement('button');
+        receiptItem.className = 'post-menu-item';
+        receiptItem.setAttribute('role', 'menuitem');
+        receiptItem.textContent = 'share as receipt';
+        receiptItem.addEventListener('click', () => { closePostMenu(); sharePostAsReceipt(postId); });
+        dropdown.appendChild(receiptItem);
+
         // Hide option
         const hideItem = document.createElement('button');
         hideItem.className = 'post-menu-item';
@@ -1161,6 +1169,118 @@
             showToast('could not capture post');
         } finally {
             hideEls.forEach(el => { el.style.display = el.dataset.prevDisplay || ''; delete el.dataset.prevDisplay; });
+        }
+    }
+
+    // ════════════════════════════════════════════════════════
+    // SHARE AS RECEIPT — thermal-paper style PNG via html2canvas
+    // Only data already public on the post is included.
+    // ════════════════════════════════════════════════════════
+    function receiptEntryNumber(post) {
+        // Stable pseudo-number derived from public content — not the internal id
+        let h = 0;
+        const s = `${post.content}|${post.timestamp || ''}`;
+        for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+        return String(h % 10000).padStart(4, '0');
+    }
+
+    function el(tag, cls, text) {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined) n.textContent = text;
+        return n;
+    }
+
+    async function sharePostAsReceipt(postId) {
+        const post = AppState.posts.find(p => p.id === postId);
+        if (!post) return;
+        if (typeof html2canvas === 'undefined') { showToast('receipt printer offline'); return; }
+
+        const reactions = post.reactions || {};
+        const replyCount = Array.isArray(post.replies) ? post.replies.length : 0;
+        const time = post.timestamp ? new Date(post.timestamp) : new Date();
+        const timeStr = time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }).toUpperCase();
+        const authorLabel = post.isAnonymous ? 'anonymous' : `soul #${String(post.userId || '').slice(0, 4)}`;
+
+        // Build the receipt off-screen
+        const r = el('div', 'share-receipt');
+        r.setAttribute('aria-hidden', 'true');
+
+        const head = el('div', 'sr-head');
+        head.appendChild(el('div', 'sr-brand', 'THE 3AM CHANNEL'));
+        head.appendChild(el('div', 'sr-sub', 'ENTRY RECEIPT — TRANSMISSION LOG'));
+        r.appendChild(head);
+        r.appendChild(el('div', 'sr-dash'));
+
+        const meta = el('div', 'sr-meta');
+        meta.appendChild(el('div', 'sr-line', `ENTRY #${receiptEntryNumber(post)}    ${timeStr}`));
+        meta.appendChild(el('div', 'sr-line', `MOOD: ${post.mood || 'unmarked'}`));
+        meta.appendChild(el('div', 'sr-line', `FROM: ${authorLabel}`));
+        r.appendChild(meta);
+        r.appendChild(el('div', 'sr-dash'));
+
+        const body = el('div', 'sr-body', post.content);
+        r.appendChild(body);
+        r.appendChild(el('div', 'sr-dash'));
+
+        const tally = el('div', 'sr-tally');
+        CONFIG.REACTIONS.forEach(emoji => {
+            const metaR = CONFIG.REACTION_META[emoji] || { label: emoji };
+            const arr = reactions[emoji];
+            const n = Array.isArray(arr) ? arr.length : 0;
+            const row = el('div', 'sr-tally-row');
+            row.appendChild(el('span', 'sr-tally-name', metaR.label.toUpperCase()));
+            row.appendChild(el('span', 'sr-tally-dots', '.'.repeat(Math.max(2, 34 - metaR.label.length))));
+            row.appendChild(el('span', 'sr-tally-n', String(n)));
+            tally.appendChild(row);
+        });
+        const wrow = el('div', 'sr-tally-row');
+        wrow.appendChild(el('span', 'sr-tally-name', 'WHISPERS'));
+        wrow.appendChild(el('span', 'sr-tally-dots', '.'.repeat(26)));
+        wrow.appendChild(el('span', 'sr-tally-n', `(${replyCount})`));
+        tally.appendChild(wrow);
+        r.appendChild(tally);
+        r.appendChild(el('div', 'sr-dash'));
+
+        r.appendChild(el('div', 'sr-barcode'));
+        r.appendChild(el('div', 'sr-thanks', 'THANK YOU FOR STAYING UP'));
+        r.appendChild(el('div', 'sr-foot', 'the 3am channel · gone by 6:00'));
+        r.appendChild(el('div', 'sr-torn'));
+
+        document.body.appendChild(r);
+        try {
+            if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+            const canvas = await html2canvas(r, {
+                backgroundColor: null,
+                scale: 2,
+                useCORS: true,
+                logging: false,
+            });
+            canvas.toBlob(async (blob) => {
+                const file = new File([blob], '3am-receipt.png', { type: 'image/png' });
+                let shared = false;
+                const isTouchDevice = navigator.maxTouchPoints > 0 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+                if (isTouchDevice && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await Promise.race([
+                            navigator.share({ files: [file] }),
+                            new Promise((_, rej) => setTimeout(() => rej(new Error('share-timeout')), 6000))
+                        ]);
+                        shared = true;
+                    } catch (e) { /* cancelled / unsupported — download */ }
+                }
+                if (!shared) {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url; a.download = '3am-receipt.png'; a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                }
+                showToast('receipt printed. it keeps what the night keeps.');
+            }, 'image/png');
+        } catch (e) {
+            showToast('could not print receipt');
+        } finally {
+            r.remove();
         }
     }
 
@@ -1772,17 +1892,21 @@
         }
         DOM.open.postCount.textContent = `${AppState.posts.length} entr${AppState.posts.length !== 1 ? 'ies' : 'y'}`;
         // On-air progress: fraction of the 1:00–6:00 window elapsed
+        const inWindow = isInOpenWindow(now);
         if (DOM.open.onairProgress) {
             const minsInto = now.getHours() * 60 + now.getMinutes() - 60; // minutes since 01:00
-            const windowMin = 300;
-            const frac = Math.min(1, Math.max(0, minsInto / windowMin));
+            const frac = inWindow ? Math.min(1, Math.max(0, minsInto / 300)) : 0;
             DOM.open.onairProgress.style.width = `${(frac * 100).toFixed(1)}%`;
         }
         if (DOM.open.onairRemaining) {
-            const minsLeft = getMinutesUntilClose(now);
-            DOM.open.onairRemaining.textContent = minsLeft > 0
-                ? `${Math.floor(minsLeft / 60)}h ${minsLeft % 60}m left`
-                : 'closing…';
+            if (AppState.isSpoofMode && !inWindow) {
+                DOM.open.onairRemaining.textContent = 'open all night (dev)';
+            } else {
+                const minsLeft = getMinutesUntilClose(now);
+                DOM.open.onairRemaining.textContent = minsLeft > 0
+                    ? `${Math.floor(minsLeft / 60)}h ${minsLeft % 60}m left`
+                    : 'closing…';
+            }
         }
         checkExitRitual(now);
     }
